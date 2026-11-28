@@ -69,6 +69,28 @@ try{if(window.matchMedia&&window.matchMedia("(min-width: 1024px)").matches){docu
   </div>
 </div>
 <style>.hseg{display:flex;gap:6px;margin:14px 0 4px}.hseg .btn{flex:1;min-width:0}#p-sec[hidden],#p-dash[hidden]{display:none}</style>
+<style>
+/* ترتيب الرئيسية: عناوين مجموعات + كروت أصغر على الموبايل */
+#tiles{gap:10px}
+.tgrp{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:.85rem;font-weight:700;color:var(--mute);letter-spacing:.02em}
+.tgrp::after{content:"";flex:1;height:1px;background:var(--line)}
+.tgrp:first-child{margin-top:0}
+#tiles .tile.soon{opacity:.62}
+@media (min-width:700px){#tiles .tile.wide{grid-column:span 2;min-height:0!important;padding:16px 20px!important}}
+@media (max-width:699px){
+  #tiles .tile:not(.wide){padding:12px;gap:2px;min-height:0}
+  #tiles .tile .ico{width:42px!important;height:42px!important;border-radius:13px!important;margin-bottom:4px}
+  #tiles .tile .ico svg{width:24px!important;height:24px!important}
+  #tiles .tile.wide .ico{width:46px!important;height:46px!important;margin-bottom:0}
+  #tiles .tile:not(.wide) b{font-size:1.05rem}
+  #tiles .tile .sum{font-size:.8rem;min-height:0}
+  #tiles .tile .sum b{font-size:.95rem}
+  #tiles .tile .sum2{font-size:.78rem}
+  #tiles .tile.wide{padding:11px 14px}
+  #tiles .tile.wide b{font-size:1.1rem}
+  #tiles .tile.soon{padding:10px 12px}
+}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -243,11 +265,15 @@ async function init(){
   renderNav("");
   if(ME.name)document.getElementById("hi").innerHTML='<span class="hi-ic">'+ui(new Date().getHours()<12?"sun":"moon")+'</span><span class="hi-w">'+(new Date().getHours()<12?"صباح الخير":"مساء الخير")+'،</span><span class="hi-n">'+esc(ME.name)+'</span>';
   document.getElementById("today").textContent=new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});
-  document.getElementById("tiles").innerHTML=visibleSections().map(s=>`<a class="tile" href="${s[0]}" style="--c:${s[3]}"><span class="ico">${ico(s[2])}</span><b>${s[1]}</b><span class="sum" data-f="${s[0]}"><i class="sk"></i></span><span class="sum2"></span></a>`).join("")+
-    soonSections().map(x=>`<div class="tile soon" style="--c:${x[2]}" aria-disabled="true"><span class="ico">${ico(x[1])}</span><b>${x[0]}</b><span class="sum">سوف تُنشأ قريبًا</span></div>`).join("")+
-    (visibleSections().length?"":`<a class="tile wide" href="${PROD[0]}" style="--c:${PROD[3]}"><span class="ico">${ico(PROD[2])}</span><span class="tx"><b>${PROD[1]}</b><span class="sum2">سجّل إنتاج قسمك من هنا</span></span></a>`)+
-    (!canReports()?"":`<a class="tile wide" href="${ORDERS[0]}" style="--c:${ORDERS[3]}"><span class="ico">${ico("checksq")}</span><span class="tx"><b>${ORDERS[1]}</b><span class="sum2">أنشئ الطلبية ووزّع أصنافها على الأقسام</span></span></a>`)+
+  // ترتيب الرئيسية: الإدارة (الطلبيات والتقارير) فوق، وبعدها الأقسام، وآخرهم الأقسام اللي لسه هتتعمل
+  const secTiles=visibleSections().map(s=>`<a class="tile" href="${s[0]}" style="--c:${s[3]}"><span class="ico">${ico(s[2])}</span><b>${s[1]}</b><span class="sum" data-f="${s[0]}"><i class="sk"></i></span><span class="sum2"></span></a>`).join("");
+  const soonTiles=soonSections().map(x=>`<div class="tile soon" style="--c:${x[2]}" aria-disabled="true"><span class="ico">${ico(x[1])}</span><b>${x[0]}</b><span class="sum">سوف تُنشأ قريبًا</span></div>`).join("");
+  const prodTile=visibleSections().length?"":`<a class="tile wide" href="${PROD[0]}" style="--c:${PROD[3]}"><span class="ico">${ico(PROD[2])}</span><span class="tx"><b>${PROD[1]}</b><span class="sum2">سجّل إنتاج قسمك من هنا</span></span></a>`;
+  const mgmtTiles=(!canReports()?"":`<a class="tile wide" href="${ORDERS[0]}" style="--c:${ORDERS[3]}"><span class="ico">${ico("checksq")}</span><span class="tx"><b>${ORDERS[1]}</b><span class="sum2">أنشئ الطلبية ووزّع أصنافها على الأقسام</span></span></a>`)+
     (!canReports()?"":`<a class="tile wide" href="${REPORTS[0]}" style="--c:${REPORTS[3]}"><span class="ico">${ico("chart")}</span><span class="tx"><b>${REPORTS[1]}</b><span class="sum2" id="rsum"><i class="sk" style="width:170px;height:14px"></i></span></span></a>`);
+  const grpH=t=>`<h2 class="tgrp">${t}</h2>`;
+  const hasSec=!!(secTiles||soonTiles);
+  document.getElementById("tiles").innerHTML=prodTile+(mgmtTiles?(hasSec?grpH("الإدارة"):"")+mgmtTiles:"")+(hasSec?(mgmtTiles?grpH("الأقسام"):"")+secTiles+soonTiles:"");
   lateAlert().catch(()=>{});riskAlert().catch(()=>{});
   dash().catch(()=>{});
   dash2().catch(()=>{});

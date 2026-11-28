@@ -57,7 +57,7 @@ window.masCacheClear=()=>{try{localStorage.removeItem("masc_uid")}catch(e){}retu
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {global:{fetch:MASC.fetch}});
 
 /* ===== إصدار البرنامج (غيّر الرقم هنا عند كل تحديث) ===== */
-const APP_VERSION = "4.15.1";
+const APP_VERSION = "4.16.0";
 // مفتاح الإشعارات العام (آمن إنه يبقى ظاهر)
 const VAPID_PUBLIC = "BMI1dksSzpLuotH8TRjMLlwd53SaAltxeJkdfGYnb0GNTjQLbqXy-HDXbWZUlA5jtahNrND9TZRV7afcjnDfLhs";
 /* مستودع GitHub: منه بتتجاب «ما الجديد» تلقائيًا من رسائل الـ commit العربي */
@@ -65,6 +65,9 @@ const GH_REPO = "zat10924/zat10924.github.io";
 const APP_BUILD = "2026-11-28";
 // آخر التحديثات (الأحدث أولاً) — بتظهر في الإعدادات > البرنامج > «ما الجديد»
 const APP_CHANGES = [
+  ["4.16.0", "2026-11-28", [
+    "الرئيسية: ترتيب أوضح — «الإدارة» (الطلبيات والتقارير) فوق، وبعدها «الأقسام»، وآخرهم الأقسام اللي لسه هتتعمل. الكروت أصغر على الموبايل فبتشوف أكتر من غير ما تسكرول."
+  ]],
   ["4.15.1", "2026-11-28", [
     "تقرير الطلبيات: علّم على الطلبيات اللي عايز تطبعها بمربع جنب كل طلبية (أو تحديد الكل)، وزر الطباعة بيبقى «طباعة المحدد (N)» وبيطبع المحدد بس، والأرقام والملخص بتتحسب عليه. من غير تحديد بيطبع كل الطلبيات زي الأول."
   ]],
