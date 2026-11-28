@@ -1585,3 +1585,34 @@ ul.fgr-ul{margin:4px 0;padding:0 18px 0 0;line-height:1.8;font-size:14px}
   #login .login .sub{margin-bottom:10px}
   #login .lfoot{margin-top:10px;padding-top:8px}
 }
+
+/* ===== تقارير بتبويبات: قائمة عناوين → قسم واحد فقط (موبايل + لابتوب) ===== */
+.rpt .rcard{display:none}
+.rpt .rcard.rp-show,.rpt.rp-print .rcard{display:block}
+.rpt.rp-open .rkp,.rpt.rp-open .rnav{display:none}
+.rpt .rback{display:none;align-items:center;gap:10px;margin:0 0 10px;position:sticky;top:calc(env(safe-area-inset-top) + 56px);z-index:4;background:var(--bg);padding:6px 0}
+.rpt.rp-open .rback{display:flex}
+.rpt .rbt{font-size:1.05rem}
+.rnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.rtile{font:inherit;color:inherit;text-align:right;display:flex;flex-direction:column;gap:4px;padding:16px 14px;min-height:78px;border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);cursor:pointer;transition:transform .12s,border-color .15s}
+.rtile b{font-size:1rem}.rtile small{color:var(--mute);font-size:.82rem}
+.rtile:active{transform:scale(.97)}
+@media(hover:hover){.rtile:hover{border-color:var(--pri)}}
+@media(min-width:760px){.rnav{grid-template-columns:repeat(3,1fr)}}
+.rfil>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none;font-weight:700}
+.rfil>summary::-webkit-details-marker{display:none}
+.rfil>summary::after{content:"▾";color:var(--mute)}
+.rfil[open]>summary{margin-bottom:10px}
+.rfil .rfs{flex:1;font-weight:400;color:var(--mute);font-size:.8rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rfil[open] .rfs{display:none}
+/* على الموبايل: الجداول العريضة تتحول لكروت بدل السكرول الجانبي */
+@media screen and (max-width:640px){
+  .rpt table.rs thead{display:none}
+  .rpt table.rs,.rpt table.rs tbody,.rpt table.rs tr,.rpt table.rs td{display:block;width:100%}
+  .rpt table.rs tr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px;background:var(--card)}
+  .rpt table.rs td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:5px 0;text-align:left}
+  .rpt table.rs td::before{content:attr(data-label);color:var(--mute);font-size:.82rem;font-weight:500;text-align:right;flex-shrink:0}
+  .rpt table.rs td[data-label=""]::before{display:none}
+  .rpt table.rs td:first-child{font-size:1.02rem;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:3px;text-align:right}
+  .rpt table.rs td:first-child::before{display:none}
+}

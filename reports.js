@@ -493,26 +493,39 @@ function mount(rootId,key){
   const root=typeof rootId==="string"?document.getElementById(rootId):rootId,cfg=SRC[key];
   const st={k:"month",f:"",t:"",item:"",col:"",wk:"",by:"item",data:null,moreB:false,moreO:false,moreL:false,printing:false,last:null};
   const hasOrd=key!=="repair"&&key!=="fire"&&key!=="finish";
+  const PANES=[["insights","ملاحظات ذكية"],["chart","الرسم البياني"],["dist","التوزيع"],["open","الطلبيات المفتوحة"],["workers","أداء العمال"],["log","سجل التفاصيل"]],PN=Object.fromEntries(PANES);
+  st.pane="";root.classList.add("rpt");
   root.innerHTML=`
   <div class="print-head"><h2>${APP} — تقرير ${cfg.name}</h2><div class="nums rpd"></div></div>
-  <div class="card noprint">
+  <details class="card noprint rfil" open><summary><span>الفلاتر</span><small class="rfs"></small></summary>
     <div class="chips rch">${chipsHtml(st.k)}</div>
     <div class="two"><div><label>من</label><input type="date" class="rf"></div><div><label>إلى</label><input type="date" class="rt"></div></div>
     <label>${cfg.it||"الصنف"}</label><select class="ri"><option value="">الكل</option></select>
     <div class="two rflt" hidden><div class="rclw" hidden><label>${cfg.sub||""}</label><select class="rcl"><option value="">الكل</option></select></div><div class="rww" hidden><label>العامل</label><select class="rw"><option value="">الكل</option></select></div></div>
-  </div>
-  <div class="kpis rk" data-ps="kpi">${skelKpis(4)}</div>
-  <div class="card" data-ps="insights"><div class="sec-head"><h3 class="hi">${ui("sparkles")}<span>ملاحظات ذكية</span></h3></div><div class="rins"></div></div>
-  <div class="card" data-ps="chart"><div class="sec-head"><h3>${cfg.noun} على مدار الفترة</h3></div><div class="rc"><i class="sk" style="height:170px"></i></div></div>
-  <div class="card" data-ps="dist"><div class="sec-head"><h3>التوزيع</h3><div class="seg noprint"></div></div><div class="scroll rb"></div></div>
-  ${hasOrd?'<div class="card" data-ps="open"><div class="sec-head"><h3>الطلبيات المفتوحة حالياً</h3></div><div class="scroll ro"></div></div>':""}
-  <div class="card" data-ps="workers"><div class="sec-head"><h3>أداء العمال</h3></div><div class="scroll rwk"></div></div>
-  <div class="card" data-ps="log"><div class="sec-head"><h3>سجل التفاصيل</h3></div><div class="scroll rlg"></div></div>
+  </details>
+  <div class="kpis rk rkp" data-ps="kpi">${skelKpis(4)}</div>
+  <div class="rnav noprint">${PANES.filter(p=>p[0]!=="open"||hasOrd).map(p=>`<button type="button" class="rtile" data-pn="${p[0]}"><b>${p[1]}</b><small class="rc"></small></button>`).join("")}</div>
+  <div class="rback noprint"><button type="button" class="btn ghost sm rbk">${"→"} رجوع</button><b class="rbt"></b></div>
+  <div class="card rcard" data-ps="insights"><div class="sec-head"><h3 class="hi">${ui("sparkles")}<span>ملاحظات ذكية</span></h3></div><div class="rins"></div></div>
+  <div class="card rcard" data-ps="chart"><div class="sec-head"><h3>${cfg.noun} على مدار الفترة</h3></div><div class="rc"><i class="sk" style="height:170px"></i></div></div>
+  <div class="card rcard" data-ps="dist"><div class="sec-head"><h3>التوزيع</h3><div class="seg noprint"></div></div><div class="scroll rb"></div></div>
+  ${hasOrd?'<div class="card rcard" data-ps="open"><div class="sec-head"><h3>الطلبيات المفتوحة حالياً</h3></div><div class="scroll ro"></div></div>':""}
+  <div class="card rcard" data-ps="workers"><div class="sec-head"><h3>أداء العمال</h3></div><div class="scroll rwk"></div></div>
+  <div class="card rcard" data-ps="log"><div class="sec-head"><h3>سجل التفاصيل</h3></div><div class="scroll rlg"></div></div>
   <div class="actbar noprint"><button class="btn ib rx">${ib("download","تصدير Excel")}</button><button class="btn ghost ib rpr">${ib("print","طباعة")}</button><button class="btn ghost ib rsh">${ib("share","مشاركة")}</button></div>`;
   const $=s=>root.querySelector(s),$$=s=>root.querySelectorAll(s);
   const subLbl=cfg.sub||"",IT=cfg.it||"الصنف",ITS=cfg.its||"الأصناف";
 
   function range(){return rangeOf(st.k,st.f,st.t)}
+  function labelTables(el){el.querySelectorAll("table").forEach(t=>{const h=[...t.querySelectorAll("thead th")].map(x=>x.textContent.trim());if(h.length<4)return;t.classList.add("rs");t.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.setAttribute("data-label",h[i]||"")))})}
+  function setPane(p,fromPop){
+    st.pane=p;root.classList.toggle("rp-open",!!p);
+    $$(".rcard").forEach(c=>c.classList.toggle("rp-show",c.dataset.ps===p));
+    const fd=$(".rfil");if(fd)fd.open=!p;
+    $(".rbt").textContent=p?PN[p]:"";
+    if(p&&!fromPop){try{history.pushState({rp:p},"")}catch(e){}}
+    const y=root.getBoundingClientRect().top+scrollY-64;if(y<0||p)scrollTo({top:Math.max(0,y)});
+  }
   function draw(){
     const data=st.data;if(!data)return;
     const[f,t]=range();
@@ -579,6 +592,11 @@ function mount(rootId,key){
     $(".rlg").innerHTML=lg.length?`<table><thead><tr><th>التاريخ</th><th>${IT}</th>${subLbl?`<th>${subLbl}</th>`:""}<th>الكمية</th><th>العامل</th><th>ملاحظة</th>${canAct?'<th class="noprint"></th>':""}</tr></thead><tbody>${lv.map(r=>`<tr><td>${fmtDW(r.d)}</td><td>${esc(r.item)}${r.free?' <span class="tag">بدون طلبية</span>':""}</td>${subLbl?`<td>${subCell(r)}</td>`:""}<td><b>${nf(r.qty)}</b></td><td>${esc(r.w||"—")}</td><td>${esc(r.n||"—")}</td>${canAct?`<td class="noprint" style="white-space:nowrap">${r.id?actBtns(st.lvRows.indexOf(r),r):""}</td>`:""}</tr>`).join("")}</tbody></table>${st.printing?(lg.length>CAP?`<div class="hint">اتعرض أحدث ${CAP} تسجيل من ${nf(lg.length)} — الباقي في ملف Excel.</div>`:""):(lg.length>10?`<button class="btn ghost sm more noprint" data-m="l">${st.moreL?"عرض أقل":`عرض الكل (${lg.length})`}</button>`:"")}`:'<div class="empty">مفيش تسجيلات في الفترة دي</div>';
     $('[data-ps="log"]').toggleAttribute("data-empty",!lg.length);
     $(".rpd").textContent=fmtP(f,t)+(st.item?" · "+IT+": "+st.item:"")+(st.col?" · "+subLbl+": "+st.col:"")+(st.wk?" · العامل: "+st.wk:"")+" · طُبع في "+fmtD(today());
+    labelTables(root);
+    const cnt=(id,v)=>{const e=$('[data-pn="'+id+'"] .rc');if(e)e.textContent=v};
+    cnt("insights",ins.length?ins.length+" ملاحظة":"لا يوجد");cnt("chart",total?nf(total):"لا يوجد");cnt("dist",g.length?g.length+" "+(ITS):"لا يوجد");
+    cnt("open",open.length?open.length+" طلبية":"لا يوجد");cnt("workers",ws.length?ws.length+" عامل":"لا يوجد");cnt("log",lg.length?nf(lg.length)+" تسجيل":"لا يوجد");
+    $(".rfs").textContent=fmtP(f,t)+(st.item?" · "+st.item:"")+(st.col?" · "+st.col:"")+(st.wk?" · "+st.wk:"");
     st.last={f,t,rows,total,g,open,best,ins,ws,bk};
   }
   async function refresh(force){
@@ -601,6 +619,8 @@ function mount(rootId,key){
   $(".rcl").onchange=e=>{st.col=e.target.value;draw()};
   $(".rw").onchange=e=>{st.wk=e.target.value;draw()};
   root.addEventListener("click",e=>{
+    const tl=e.target.closest(".rtile");if(tl){setPane(tl.dataset.pn);return}
+    if(e.target.closest(".rbk")){if(history.state&&history.state.rp)history.back();else setPane("",true);return}
     const ab=e.target.closest("[data-act]");
     if(ab){const r=st.lvRows[+ab.dataset.i];if(!r)return;(ab.dataset.act==="edit"?editEntry:deleteEntry)(r,key,()=>refresh(true));return}
     const sg=e.target.closest(".seg button");
@@ -608,6 +628,7 @@ function mount(rootId,key){
     const mo=e.target.closest(".more");
     if(mo){const m=mo.dataset.m;if(m==="b")st.moreB=!st.moreB;else if(m==="o")st.moreO=!st.moreO;else st.moreL=!st.moreL;draw()}
   });
+  addEventListener("popstate",()=>{if(st.pane&&!(history.state&&history.state.rp))setPane("",true)});
   $(".rx").onclick=()=>{
     if(!st.last)return;const{f,t,rows}=st.last,sp=key==="spray";
     csvDownload(`${cfg.name}-تقرير-${f||"الكل"}${t&&t!==f?"-"+t:""}.csv`,["التاريخ",IT,cfg.sub||"-",...(sp?["لون الصنف"]:[]),"الكمية","العامل","ملاحظة"],rows.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(r=>[r.d,r.item,r.sub,...(sp?[r.oc||""]:[]),r.qty,r.w||"",r.n||""]));
@@ -618,7 +639,7 @@ function mount(rootId,key){
     const secs=[["kpi","الأرقام الرئيسية",has.kpi],["insights","الملاحظات الذكية",has.insights],["chart","الرسم البياني",has.chart],["dist","جدول التوزيع",has.dist]];
     if(hasOrd)secs.push(["open","الطلبيات المفتوحة والتقدير",has.open]);
     secs.push(["workers","أداء العمال",has.workers],["log","سجل التفاصيل (كل التسجيلات)",has.log]);
-    printDialog(root,key,secs,{before(){st.printing=true;draw()},after(){st.printing=false;draw()}});
+    printDialog(root,key,secs,{before(){st.printing=true;root.classList.add("rp-print");draw()},after(){st.printing=false;root.classList.remove("rp-print");draw()}});
   };
   $(".rsh").onclick=()=>{
     if(!st.last)return;const{f,t,total,g,open,best,ins,ws}=st.last;
