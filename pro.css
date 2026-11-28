@@ -26,10 +26,10 @@ h3{font-weight:800;letter-spacing:-.005em}
 .btn[disabled],.btn:disabled{opacity:.55;box-shadow:none;filter:grayscale(.3)}
 
 /* ===== حقول الإدخال ===== */
-input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea{border-radius:14px;border:1.5px solid color-mix(in srgb,var(--line) 90%,var(--ink) 6%);background:color-mix(in srgb,var(--bg) 40%,var(--card));padding:11px 14px;transition:border-color .2s,box-shadow .2s,background .2s}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea{border-radius:14px;border:1.5px solid color-mix(in srgb,var(--line) 90%,var(--ink) 6%);background:color-mix(in srgb,var(--bg) 40%,var(--card));transition:border-color .2s,box-shadow .2s,background .2s}
 input:not([type=checkbox]):not([type=radio]):hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--pri) 35%,var(--line))}
 input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{background:var(--card);border-color:var(--pri);box-shadow:0 0 0 4px color-mix(in srgb,var(--pri) 14%,transparent);outline:0}
-label{font-weight:700;font-size:.88rem;color:var(--ink);opacity:.9}
+label{font-weight:700}
 input[type=checkbox],input[type=radio]{accent-color:var(--pri)}
 
 /* ===== جداول ===== */
@@ -111,8 +111,8 @@ tbody tr:last-child td{border-bottom:0}
 @media print{.wrap>h1::after{display:none}.card:hover{box-shadow:none!important;transform:none!important}}
 
 /* ===== لمسات إضافية للشاشة ===== */
-.tile,.seccard{border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);box-shadow:var(--sh-soft);transition:transform .18s,box-shadow .25s,border-color .2s}
-@media(hover:hover){.tile:hover,.seccard:hover{transform:translateY(-3px);box-shadow:var(--sh-pop);border-color:color-mix(in srgb,var(--gold) 70%,var(--line))}}
+.tile,.seccard{transition:transform .18s,box-shadow .25s}
+@media(hover:hover){.tile:hover{transform:translateY(-3px);box-shadow:var(--sh-pop),inset 0 4px 0 var(--c)}.seccard:hover{transform:translateY(-3px);box-shadow:var(--sh-pop)}}
 .tile:active,.seccard:active{transform:scale(.98)}
 #toast{border-radius:16px;box-shadow:var(--sh-pop);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:700}
 .pagehead{border-radius:0}
