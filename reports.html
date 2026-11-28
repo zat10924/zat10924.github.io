@@ -20,6 +20,7 @@ try{if(window.matchMedia&&window.matchMedia("(min-width: 1024px)").matches){docu
 <link rel="stylesheet" href="theme.css">
 <script>try{if(window.masWin)document.documentElement.classList.add("mas-frameless")}catch(e){}</script>
 <link rel="stylesheet" href="desktop.css">
+<link rel="stylesheet" href="reports-pro.css">
 <style>.rpane[hidden]{display:none!important}#rtabs{margin:6px 0 12px}#rtabs[hidden],.hback[hidden]{display:none!important}@media print{body.pr-cust #daily,body.pr-cust #dash,body.pr-cust #ordersRep,body.pr-cust #dayBar{display:none!important}body.pr-daily #custRep,body.pr-dash #custRep,body.pr-orders #custRep{display:none!important}}</style>
 </head>
 <body>
@@ -27,13 +28,14 @@ try{if(window.matchMedia&&window.matchMedia("(min-width: 1024px)").matches){docu
 <script>try{var n=performance.getEntriesByType("navigation")[0];if(sessionStorage.getItem("sp")&&!(n&&n.type==="reload"))document.getElementById("splash").remove()}catch(e){}</script>
 <div class="wrap">
   <h1>التقارير</h1>
+  <div class="rhero noprint"><div><h2>مركز التقارير</h2><p id="rheroDate">اختار التقرير اللي محتاجه</p></div><span class="rhi"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span></div>
   <div class="rnav noprint" id="rtabs">
-    <button type="button" class="rtile" data-t="daily"><b>التقرير اليومي</b><small>إنتاج يوم محدد وكل الأقسام</small></button>
-    <button type="button" class="rtile" data-t="sections"><b>حسب القسم</b><small>جليز، زخرفة، رش، حريق…</small></button>
-    <button type="button" class="rtile" data-t="orders"><b>الطلبيات</b><small>المفتوحة والمتأخرة والمكتملة</small></button>
-    <button type="button" class="rtile" data-t="workers"><b>العمال</b><small>أداء كل عامل في كل الأقسام</small></button>
-    <button type="button" class="rtile" data-t="customers"><b>العملاء</b><small>طلبيات وتسليمات كل عميل</small></button>
-    <button type="button" class="rtile" data-t="general"><b>التقارير العامة</b><small>لوحة الأرقام والمقارنات</small></button>
+    <button type="button" class="rtile" data-t="daily" style="--c:#642631"><span class="ri"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8 14h3"/></svg></span><span class="rt"><b>التقرير اليومي</b><small>إنتاج يوم محدد وكل الأقسام</small></span><span class="rg"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+    <button type="button" class="rtile" data-t="sections" style="--c:#2E7D6B"><span class="ri"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span><span class="rt"><b>حسب القسم</b><small>جليز، زخرفة، رش، حريق…</small></span><span class="rg"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+    <button type="button" class="rtile" data-t="orders" style="--c:#B7791F"><span class="ri"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="rt"><b>الطلبيات</b><small>المفتوحة والمتأخرة والمكتملة</small></span><span class="rg"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+    <button type="button" class="rtile" data-t="workers" style="--c:#2B6CB0"><span class="ri"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.4 3 5.2"/></svg></span><span class="rt"><b>العمال</b><small>أداء كل عامل في كل الأقسام</small></span><span class="rg"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+    <button type="button" class="rtile" data-t="customers" style="--c:#7B3FA0"><span class="ri"><svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></span><span class="rt"><b>العملاء</b><small>طلبيات وتسليمات كل عميل</small></span><span class="rg"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+    <button type="button" class="rtile" data-t="general" style="--c:#C05621"><span class="ri"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="rt"><b>التقارير العامة</b><small>لوحة الأرقام والمقارنات</small></span><span class="rg"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span></button>
   </div>
   <div class="hback noprint" id="rhback" hidden><button type="button" class="btn ghost sm" id="rhb">→ التقارير</button><b id="rht"></b></div>
   <div class="rpane" id="pane-daily">
@@ -59,7 +61,8 @@ const repSecList=()=>visibleSections().map(s=>({file:s[0],name:s[1],key:s[2]}));
 function showSection(key,fresh){
   const L=repSecList(),ch=document.getElementById("secChips"),host=document.getElementById("secHost");
   if(!L.length){host.innerHTML='<div class="empty">مفيش أقسام متاحة لحسابك</div>';return}
-  ch.innerHTML=L.map(s=>`<a class="chip ${s.key===key?"on":""}" href="#sec-${s.key}">${s.name}</a>`).join("");
+  const SC={glaze:"#2B6CB0",deco:"#B7791F",spray:"#2E7D6B",repair:"#C05621",casting:"#7B3FA0",brush:"#B83280",finish:"#0F766E",fire:"#C53030"};
+  ch.innerHTML=L.map(s=>`<a class="stile ${s.key===key?"on":""}" href="#sec-${s.key}" style="--c:${SC[s.key]||"#642631"}"><span class="si"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span><b>${s.name}</b></a>`).join("");
   if(!L.some(s=>s.key===key)){[...host.children].forEach(x=>x.hidden=true);if(!host.querySelector(".hint0"))host.insertAdjacentHTML("beforeend",'<div class="empty hint0">اختار قسم من فوق</div>');host.querySelector(".hint0").hidden=false;return}
   const hn=host.querySelector(".hint0");if(hn)hn.hidden=true;
   [...host.children].forEach(x=>{if(x.id!=="sr-"+key&&!x.classList.contains("hint0"))x.hidden=true});
@@ -90,7 +93,7 @@ function showTab(hh,fresh){
   tab=t;
   TABS.forEach(k=>{document.getElementById("pane-"+k).hidden=k!==t});
   document.getElementById("rtabs").hidden=!!t;
-  document.getElementById("rhback").hidden=!t;
+  document.getElementById("rhback").hidden=!t;{const h=document.querySelector(".rhero");if(h)h.hidden=!!t}
   const nm=t==="sections"&&secKey?((repSecList().find(s=>s.key===secKey)||{}).name||""):"";
   document.getElementById("rht").textContent=t?(nm?"تقرير "+nm:TTL[t]):"";
   try{window.markSub&&markSub()}catch(_){}
@@ -204,7 +207,7 @@ function printDaily(){
 }
 async function reloadAll(force){await daily(force);if(ctl)ctl.refresh(false);if(octl)octl.refresh(false);if(cctl)cctl.refresh(false)}
 async function load(){if(ctl)await ctl.refresh();if(octl)await octl.refresh();if(cctl)await cctl.refresh()}
-(async()=>{if(await requireAuth("reports.html")){renderNav("reports.html");document.getElementById("dayD").value=today();document.getElementById("dayGo").onclick=async()=>{await reloadAll(true);toast("تم تحديث التقرير")};document.getElementById("dayPr").onclick=printDaily;document.getElementById("daySh").onclick=shareDaily;document.getElementById("dayEd").onclick=()=>{const c=document.getElementById("editCard");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});else toast("استنى التقرير يحمّل")};document.getElementById("dayD").onchange=()=>daily();daily();ctl=Reports.dashboard("dash");octl=Reports.ordersReport("ordersRep");showTab(location.hash.slice(1),false);settle()}})();
+(async()=>{if(await requireAuth("reports.html")){renderNav("reports.html");document.getElementById("dayD").value=today();try{document.getElementById("rheroDate").textContent=WDN[new Date(today()+"T00:00:00Z").getUTCDay()]+" "+fmtD(today())+" · اختار التقرير اللي محتاجه"}catch(_){}document.getElementById("dayGo").onclick=async()=>{await reloadAll(true);toast("تم تحديث التقرير")};document.getElementById("dayPr").onclick=printDaily;document.getElementById("daySh").onclick=shareDaily;document.getElementById("dayEd").onclick=()=>{const c=document.getElementById("editCard");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});else toast("استنى التقرير يحمّل")};document.getElementById("dayD").onchange=()=>daily();daily();ctl=Reports.dashboard("dash");octl=Reports.ordersReport("ordersRep");showTab(location.hash.slice(1),false);settle()}})();
 </script>
 <script src="install.js" defer></script>
 <script src="desktop.js" defer></script>

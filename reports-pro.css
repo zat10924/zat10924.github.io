@@ -1,0 +1,92 @@
+/* MAS — مركز التقارير (تصميم احترافي) — يُحمَّل بعد باقي التنسيقات */
+
+/* ===== الرأس ===== */
+.rhero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px;padding:16px 18px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#7b2c3f 0%,#642631 55%,#4a1822 100%);box-shadow:0 10px 26px rgba(66,27,36,.28)}
+.rhero::before{content:"";position:absolute;inset-inline-start:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(215,185,111,.38),transparent 70%)}
+.rhero::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#D7B96F,transparent)}
+.rhero h2{margin:0;font-size:1.25rem;font-weight:800;color:#fff;position:relative}
+.rhero p{margin:4px 0 0;font-size:.85rem;color:rgba(255,255,255,.82);position:relative}
+.rhero .rhi{position:relative;flex:none;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(215,185,111,.55)}
+.rhero .rhi svg{width:26px;height:26px;stroke:#F4D98F;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rhero[hidden]{display:none!important}
+
+/* ===== بطاقات التقارير ===== */
+#rtabs.rnav{grid-template-columns:1fr;gap:10px}
+@media(min-width:560px){#rtabs.rnav{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){#rtabs.rnav{grid-template-columns:repeat(3,1fr)}}
+#rtabs .rtile{position:relative;overflow:hidden;flex-direction:row;align-items:center;gap:14px;min-height:84px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);border-inline-start:5px solid var(--c,var(--pri));background:var(--card);box-shadow:0 2px 10px rgba(66,27,36,.07);text-align:start;transition:transform .15s,box-shadow .2s,border-color .2s}
+#rtabs .rtile::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,color-mix(in srgb,var(--c,var(--pri)) 10%,transparent),transparent 55%);pointer-events:none}
+@media(hover:hover){#rtabs .rtile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(66,27,36,.14);border-color:var(--c,var(--pri))}}
+#rtabs .rtile:active{transform:scale(.98)}
+#rtabs .rtile .ri{position:relative;flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,var(--c,var(--pri)),color-mix(in srgb,var(--c,var(--pri)) 62%,#000));box-shadow:0 6px 14px color-mix(in srgb,var(--c,var(--pri)) 38%,transparent)}
+#rtabs .rtile .ri svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#rtabs .rtile .rt{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#rtabs .rtile b{font-size:1.05rem;font-weight:800;color:var(--ink)}
+#rtabs .rtile small{font-size:.82rem;line-height:1.5;color:var(--mute)}
+#rtabs .rtile .rg{position:relative;flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--pri)) 12%,transparent)}
+#rtabs .rtile .rg svg{width:16px;height:16px;stroke:var(--c,var(--pri));fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== شريط الرجوع ===== */
+.hback:not([hidden]){display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px rgba(66,27,36,.07);top:calc(env(safe-area-inset-top) + 62px)}
+.hback #rht{font-size:1.1rem;font-weight:800;color:var(--ink)}
+.hback .btn{min-height:40px;border-radius:12px}
+
+/* ===== اختيار القسم ===== */
+#secChips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media(min-width:760px){#secChips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#secChips .stile{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none!important;box-shadow:0 2px 8px rgba(66,27,36,.06);transition:transform .15s,box-shadow .2s,border-color .2s}
+#secChips .stile:active{transform:scale(.97)}
+#secChips .stile .si{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--pri)) 14%,transparent)}
+#secChips .stile .si svg{width:20px;height:20px;stroke:var(--c,var(--pri));fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#secChips .stile b{font-size:.95rem;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#secChips .stile.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--c,var(--pri)),color-mix(in srgb,var(--c,var(--pri)) 60%,#000));box-shadow:0 8px 20px color-mix(in srgb,var(--c,var(--pri)) 35%,transparent)}
+#secChips .stile.on .si{background:rgba(255,255,255,.2)}
+#secChips .stile.on .si svg{stroke:#fff}
+#pane-sections .empty{border:1px dashed var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+
+/* ===== فلتر الفترة (العملاء والطلبيات) — بدون تداخل ===== */
+.rpane .card .two .xd-q,.rpane .card .two .xd-st{display:none!important}
+.rpane .card .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end}
+.rpane .card .two label{display:block;margin:0 0 4px;font-size:.82rem;font-weight:700;color:var(--mute)}
+.rpane .card .two .xd{margin:0!important}
+.rpane .card .two .xd-f{min-height:46px;padding:0 10px;gap:8px}
+.rpane .card .two .xd-t{font-size:14px}
+.rpane .card .chips{margin-bottom:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.rpane .card .chips::-webkit-scrollbar{display:none}
+.rpane .card .chips .chip{flex:none}
+
+/* ===== الأرقام الرئيسية ===== */
+.rpane .kpis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;max-width:100%!important;overflow:visible}
+@media(min-width:760px){.rpane .kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+.rpane .kpis .kpi{transform:none!important;animation:none!important;min-width:0;border-radius:16px;padding:14px 14px 12px;text-align:start}
+.rpane .kpis .kpi::after{display:none!important}
+.rpane .kpis .kpi .kv{font-size:1.65rem;font-weight:800;line-height:1.15;color:var(--pri)}
+.rpane .kpis .kpi small{display:block;margin-top:4px;font-size:.8rem;line-height:1.5}
+
+/* ===== جداول العملاء: كروت على الهاتف ===== */
+#custRep .scroll{overflow-x:auto}
+#custRep table.rs{width:100%;border-collapse:separate;border-spacing:0}
+#custRep table.rs thead th{position:sticky;top:0;background:linear-gradient(180deg,#722c3c,#642631);color:#fff;font-weight:700;font-size:.82rem;padding:10px 12px;white-space:nowrap}
+#custRep table.rs thead th:first-child{border-start-start-radius:12px}
+#custRep table.rs thead th:last-child{border-start-end-radius:12px}
+#custRep table.rs tbody tr:nth-child(even){background:color-mix(in srgb,var(--pri) 4%,transparent)}
+#custRep table.rs td{padding:10px 12px;vertical-align:middle}
+@media screen and (max-width:640px){
+  #custRep .scroll{overflow:visible}
+  #custRep table.rs thead{display:none}
+  #custRep table.rs,#custRep table.rs tbody,#custRep table.rs tr,#custRep table.rs td{display:block;width:100%}
+  #custRep table.rs tr{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px;background:var(--card)!important;box-shadow:0 2px 8px rgba(66,27,36,.06)}
+  #custRep table.rs td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:5px 0;white-space:normal!important;text-align:end}
+  #custRep table.rs td::before{content:attr(data-label);flex:none;color:var(--mute);font-size:.82rem;font-weight:600;text-align:start}
+  #custRep table.rs td:first-child{display:block;text-align:start;font-size:1.05rem;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+  #custRep table.rs td:first-child::before{display:none}
+}
+
+/* ===== بطاقات التقارير الداخلية ===== */
+.rpane>.card,.rpane .card[data-ps]{border-radius:18px;border:1px solid var(--line);box-shadow:0 2px 12px rgba(66,27,36,.07)}
+.rpane .sec-head h3{display:flex;align-items:center;gap:8px;font-weight:800}
+.rpane .sec-head h3::before{content:"";width:4px;height:18px;border-radius:4px;background:linear-gradient(180deg,#D7B96F,#642631)}
+.rpane .sec-head h3.hi::before{display:none}
+.rpane .actbar{display:flex;gap:8px;flex-wrap:wrap}
+.rpane .actbar .btn{flex:1 1 140px;min-height:46px;border-radius:14px}
+@media print{.rhero{display:none}}
