@@ -156,3 +156,9 @@ tbody tr:last-child td{border-bottom:0}
   h1,h2,h3{break-after:avoid;page-break-after:avoid}
   img{max-width:100%;break-inside:avoid}
 }
+
+/* ===== المساعد الذكي (ai.html) على الهاتف: صندوق الكتابة ما يختفيش تحت الشريط السفلي ===== */
+@media(max-width:1023px){
+  body .x-chat{min-height:360px;height:calc(100dvh - 285px - env(safe-area-inset-bottom));max-height:none}
+  body .x-msgs{scrollbar-width:thin}
+}
