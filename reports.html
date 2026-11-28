@@ -55,9 +55,9 @@ let ctl=null,octl=null,cctl=null,lastDaily=null,ENT=[];
 const TABS=["daily","sections","orders","workers","customers","general"];
 const TTL={daily:"التقرير اليومي",sections:"حسب القسم",orders:"الطلبيات",workers:"العمال",customers:"العملاء",general:"التقارير العامة"};
 let tab="",secKey="",secCtl={};
-const secList=()=>visibleSections().map(s=>({file:s[0],name:s[1],key:s[2]}));
+const repSecList=()=>visibleSections().map(s=>({file:s[0],name:s[1],key:s[2]}));
 function showSection(key,fresh){
-  const L=secList(),ch=document.getElementById("secChips"),host=document.getElementById("secHost");
+  const L=repSecList(),ch=document.getElementById("secChips"),host=document.getElementById("secHost");
   if(!L.length){host.innerHTML='<div class="empty">مفيش أقسام متاحة لحسابك</div>';return}
   ch.innerHTML=L.map(s=>`<a class="chip ${s.key===key?"on":""}" href="#sec-${s.key}">${s.name}</a>`).join("");
   if(!L.some(s=>s.key===key)){[...host.children].forEach(x=>x.hidden=true);if(!host.querySelector(".hint0"))host.insertAdjacentHTML("beforeend",'<div class="empty hint0">اختار قسم من فوق</div>');host.querySelector(".hint0").hidden=false;return}
@@ -91,7 +91,7 @@ function showTab(hh,fresh){
   TABS.forEach(k=>{document.getElementById("pane-"+k).hidden=k!==t});
   document.getElementById("rtabs").hidden=!!t;
   document.getElementById("rhback").hidden=!t;
-  const nm=t==="sections"&&secKey?((secList().find(s=>s.key===secKey)||{}).name||""):"";
+  const nm=t==="sections"&&secKey?((repSecList().find(s=>s.key===secKey)||{}).name||""):"";
   document.getElementById("rht").textContent=t?(nm?"تقرير "+nm:TTL[t]):"";
   try{window.markSub&&markSub()}catch(_){}
   if(t==="sections")showSection(secKey,fresh);
