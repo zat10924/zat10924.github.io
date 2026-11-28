@@ -307,7 +307,7 @@ const SUBS={
  "finish.html":[["سجل الفنش","log"],["تقارير القسم","prod"]],
  "fire.html":[["لوحة التحكم","dash","الرئيسية"],["حريق البسكوت","bf","الحريق"],["حريق الجليز","gf","الحريق"],["عمليات جارية","run","الحريق"],["عمليات مكتملة","dn","الحريق"],["شحن عربيات البسكوت","bl","الشحن"],["شحن عربيات الجليز","gl","الشحن"],["الأفران","kil","الأفران"],["سجل العمليات","log","السجلات"],["التقارير والطباعة","prt","السجلات"],["تقارير القسم","prod","السجلات"],["سجل المراجعة","aud","السجلات"]],
  "orders.html":[["الطلبيات المفتوحة","open"],["الطلبيات المكتملة","done"]],
- "reports.html":[["التقرير اليومي","daily"],["تقرير الطلبيات","orders"],["التقارير العامة","general"]]};
+ "reports.html":[["التقرير اليومي","daily"],["حسب القسم","sections"],["تقرير الطلبيات","orders"],["العمال","workers"],["العملاء","customers"],["التقارير العامة","general"]]};
 const ROLE_AR={admin:"مدير",owner:"صاحب المصنع",manager:"مسؤول قسم",worker:"مسجّل إنتاج"};
 const initialOf=()=>((ME&&(ME.name||ME.email))||"?").trim().charAt(0).toUpperCase();
 const MENU='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
@@ -440,7 +440,7 @@ function renderNav(active){
     const on=s[0]===active,list=subsOf(s[0]);
     if(!list.length)return"";
     let last="",links="";
-    list.forEach(x=>{const g=x[2]||"";if(g&&g!==last&&g!=="الرئيسية"){links+=`<div class="sgl">${g}</div>`}last=g;links+=`<a href="${s[0]}#${x[1]}" data-h="${x[1]}">${x[0]}</a>`});
+    list.forEach(x=>{const g=x[2]||"";if(g&&g!==last&&g!=="الرئيسية"){links+=`<div class="sgl">${g}</div>`}last=g;links+=`<a href="${x[1]==="prod"&&KEY[s[0]]?"reports.html#sec-"+KEY[s[0]]:s[0]+"#"+x[1]}" data-h="${x[1]}">${x[0]}</a>`});
     return `<div class="sg dd${on?" cur open":""}" style="--c:${s[3]}"><button type="button" class="sh${on?" on":""} ddt" aria-expanded="${on}">${ico(s[2])}<span>${s[1]}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="sub">${links}</div></div>`;
   };
   const sg0=s=>`<div class="sg" style="--c:${s[3]}"><a class="sh ${s[0]===active?"on":""}" href="${s[0]}">${ico(s[2])}<span>${s[1]}</span></a></div>`;
@@ -454,7 +454,7 @@ function renderNav(active){
   const grp=(t,a)=>{
     if(!a.length)return"";
     const body=a.join(""),hasOn=/class="sh on"/.test(body);
-    const open=hasOn||(t in NAVG?NAVG[t]:(t==="الإنتاج"||t==="الأقسام"||t==="الطلبيات"||t==="المختبر"));
+    const open=hasOn||(t in NAVG?NAVG[t]:(t==="الإنتاج"||t==="الأقسام"||t==="الطلبيات"||t==="المختبر"||t==="التقارير"||t==="العمال"));
     return `<div class="sgrp${open?"":" shut"}" data-g="${t}"><button type="button" class="sgt" aria-expanded="${open}"><span>${t}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="sgb">${body}</div></div>`;
   };
   const side=document.createElement("aside");side.className="side";side.id="side";
@@ -465,9 +465,9 @@ function renderNav(active){
   ${grp("الطلبيات",canReports()?[sg(ORDERS)]:[])}
   ${grp("الأقسام",[...visibleSections().map(sg),...soonSections().map(x=>`<div class="sg soon" style="--c:${x[2]}"><div class="sh soonitem" aria-disabled="true">${ico(x[1])}<span>${x[0]}<small class="soonn">سوف تُنشأ قريبًا</small></span></div></div>`)])}
   ${ME.lab?grp("المختبر",[sg(LAB)]):""}
-  ${grp("التقارير والبحث",canReports()?[sg(REPORTS).replace(">"+REPORTS[1]+"<",">التقارير العامة<"),sg(SEARCH),sg(WSEARCH)]:[])}
-  ${grp("البيانات الأساسية",canReports()?[sg(CATALOG),sg(WORKERS)]:[])}
-  ${grp("إدارة النظام",canReports()?[...(ME.role==="admin"?[sg(USERS)]:[]),sg(ACTIVITY)]:[])}</nav>
+  ${grp("التقارير",canReports()?[sg(REPORTS).replace(">"+REPORTS[1]+"<",">مركز التقارير<"),sg(SEARCH)]:[])}
+  ${grp("العمال",canReports()?[sg(WORKERS),sg(WSEARCH)]:[])}
+  ${grp("المزيد",canReports()?[sg(CATALOG),...(ME.role==="admin"?[sg(USERS)]:[]),sg(ACTIVITY)]:[])}</nav>
   <div class="side-foot"><a class="sh ${active===PROFILE[0]?"on":""}" href="profile.html" style="--c:var(--pri)">${ico("user")}<span>ملفي الشخصي</span></a><a class="sh ${active===SETTINGS[0]?"on":""}" href="settings.html" style="--c:var(--pri)">${ico("cog")}<span>الإعدادات</span></a><button class="sh" id="th"></button><button class="sh" id="out">${ico("out")}<span>تسجيل الخروج</span></button><div class="ver" title="تاريخ الإصدار ${APP_BUILD}">الإصدار ${APP_VERSION}</div></div>`;
   const scrim=document.createElement("div");scrim.className="scrim";scrim.id="scrim";
   document.body.prepend(h);document.body.appendChild(side);document.body.appendChild(scrim);
@@ -522,6 +522,7 @@ function renderNav(active){
   const wrap=document.querySelector(".wrap");if(wrap&&cur)wrap.prepend(head);
   window.addEventListener("hashchange",()=>apply(false));apply(true);
   try{initShortcuts({subs,mnB,side,um,active})}catch(e){}
+  try{mobileNav(active,mnB)}catch(e){}
   if(_today&&_today!==new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10))setTimeout(()=>toast("تاريخ تليفونك مختلف عن السيرفر، البرنامج هيستخدم تاريخ السيرفر","warn"),1200);
   applyPerms();hideSplash();updateBadge();
   setTimeout(()=>document.documentElement.classList.add("settled"),1600);
@@ -2230,3 +2231,55 @@ window.Bar={
 ;(function(){if(window.__masUx)return;window.__masUx=1;var cs=document.currentScript,b=cs&&cs.src?cs.src.replace(/[^\/]*$/,""):"";
 var l=document.createElement("link");l.rel="stylesheet";l.href=b+"mas-ux.css";document.head.appendChild(l);
 var s=document.createElement("script");s.src=b+"mas-ux.js";s.defer=true;document.head.appendChild(s)})();
+
+
+/* ===== «تقارير القسم» جوه صفحة أي قسم بتفتح مركز التقارير على نفس القسم ===== */
+(function(){
+  const k=KEY[location.pathname.split("/").pop()];if(!k)return;
+  const go=()=>{location.href="reports.html#sec-"+k};
+  if(location.hash==="#prod")location.replace("reports.html#sec-"+k);
+  addEventListener("hashchange",()=>{if(location.hash==="#prod")go()});
+  document.addEventListener("click",e=>{if(e.target.closest("#t-prod")){e.preventDefault();e.stopImmediatePropagation();go()}},true);
+})();
+
+/* ===== شريط تنقل سفلي للموبايل: الرئيسية / الأقسام / التقارير / العمال / المزيد ===== */
+function mobileNav(active,mnB){
+  if(document.getElementById("gnav"))return;
+  const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  const I={home:ico("home"),grid:svg('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),rep:ico("chart"),wk:ico("hat"),more:svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
+  const secItems=()=>[...(canSee(PROD[0])?[PROD]:[]),...(canSee(ORDERS[0])?[ORDERS]:[]),...visibleSections()];
+  const moreItems=()=>[SEARCH,WSEARCH,CATALOG,USERS,ACTIVITY,PROFILE,SETTINGS].filter(x=>canSee(x[0]));
+  const secFiles=[...SECTIONS.map(s=>s[0]),PROD[0],ORDERS[0]];
+  const A=active||"index.html";
+  const items=[
+    {k:"home",l:"الرئيسية",i:I.home,href:"index.html",on:A===""||A==="index.html"},
+    secItems().length?{k:"secs",l:"الأقسام",i:I.grid,sheet:secItems,on:secFiles.includes(A)}:null,
+    canSee(REPORTS[0])?{k:"rep",l:"التقارير",i:I.rep,href:"reports.html",on:A===REPORTS[0]||A===SEARCH[0]}:null,
+    canSee(WORKERS[0])?{k:"wk",l:"العمال",i:I.wk,href:"workers.html",on:A===WORKERS[0]||A===WSEARCH[0]}:null,
+    {k:"more",l:"المزيد",i:I.more,sheet:moreItems,on:!!A&&![ "index.html",...secFiles,REPORTS[0],SEARCH[0],WORKERS[0],WSEARCH[0]].includes(A)}
+  ].filter(Boolean);
+  if(items.length<3)return;
+  const nav=document.createElement("nav");nav.id="gnav";nav.className="noprint";nav.setAttribute("aria-label","التنقل الرئيسي");
+  nav.innerHTML=items.map(x=>x.href?`<a href="${x.href}" class="${x.on?"on":""}">${x.i}<span>${x.l}</span></a>`:`<button type="button" data-k="${x.k}" class="${x.on?"on":""}">${x.i}<span>${x.l}</span></button>`).join("");
+  document.body.appendChild(nav);document.body.classList.add("hasgnav");
+  const sh=document.createElement("div");sh.id="gsheet";sh.hidden=true;sh.className="noprint";
+  sh.innerHTML='<div class="gs-bg"></div><div class="gs-box" role="dialog"><div class="gs-h"><b></b><button type="button" class="gs-x" aria-label="إغلاق">✕</button></div><div class="gs-grid"></div></div>';
+  document.body.appendChild(sh);
+  const close=()=>{sh.hidden=true;document.body.classList.remove("gsopen")};
+  sh.querySelector(".gs-bg").onclick=close;sh.querySelector(".gs-x").onclick=close;
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&!sh.hidden)close()});
+  nav.addEventListener("click",e=>{
+    const b=e.target.closest("button[data-k]");if(!b)return;
+    const it=items.find(x=>x.k===b.dataset.k);if(!it||!it.sheet)return;
+    sh.querySelector(".gs-h b").textContent=it.l;
+    const L=it.sheet();
+    sh.querySelector(".gs-grid").innerHTML=L.map(x=>`<a class="rtile" href="${x[0]}" style="--c:${x[3]}"><span class="gi">${ico(x[2])}</span><b>${x[1]}</b></a>`).join("")+(it.k==="more"&&mnB?'<button type="button" class="rtile gs-menu"><span class="gi">'+MENU+'</span><b>القائمة الكاملة</b></button>':"");
+    sh.hidden=false;document.body.classList.add("gsopen");
+    const mb=sh.querySelector(".gs-menu");if(mb)mb.onclick=()=>{close();mnB.click()};
+  });
+  sh.addEventListener("click",e=>{if(e.target.closest("a.rtile"))close()});
+  // الشريط يختفي وانت بتكتب (عشان الكيبورد)
+  let kt;
+  document.addEventListener("focusin",e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){clearTimeout(kt);document.body.classList.add("kbopen")}});
+  document.addEventListener("focusout",()=>{clearTimeout(kt);kt=setTimeout(()=>document.body.classList.remove("kbopen"),200)});
+}

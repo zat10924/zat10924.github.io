@@ -20,19 +20,29 @@ try{if(window.matchMedia&&window.matchMedia("(min-width: 1024px)").matches){docu
 <link rel="stylesheet" href="theme.css">
 <script>try{if(window.masWin)document.documentElement.classList.add("mas-frameless")}catch(e){}</script>
 <link rel="stylesheet" href="desktop.css">
-<style>.rpane[hidden]{display:none!important}#rtabs{margin:6px 0 12px}@media print{body.pr-cust #daily,body.pr-cust #dash,body.pr-cust #ordersRep,body.pr-cust #dayBar{display:none!important}body.pr-daily #custRep,body.pr-dash #custRep,body.pr-orders #custRep{display:none!important}}</style>
+<style>.rpane[hidden]{display:none!important}#rtabs{margin:6px 0 12px}#rtabs[hidden],.hback[hidden]{display:none!important}@media print{body.pr-cust #daily,body.pr-cust #dash,body.pr-cust #ordersRep,body.pr-cust #dayBar{display:none!important}body.pr-daily #custRep,body.pr-dash #custRep,body.pr-orders #custRep{display:none!important}}</style>
 </head>
 <body>
 <div id="splash"><svg class="gears" viewBox="0 0 120 80" aria-hidden="true"><path class="g1" fill-rule="evenodd" fill="#D7B96F" d="M56.5,42.0 L63.4,44.7 L62.8,48.1 L55.4,48.3 L54.0,51.2 L58.6,57.0 L56.4,59.7 L49.9,56.1 L47.2,58.0 L48.4,65.3 L45.1,66.5 L41.3,60.2 L38.0,60.5 L35.3,67.4 L31.9,66.8 L31.7,59.4 L28.8,58.0 L23.0,62.6 L20.3,60.4 L23.9,53.9 L22.0,51.2 L14.7,52.4 L13.5,49.1 L19.8,45.3 L19.5,42.0 L12.6,39.3 L13.2,35.9 L20.6,35.7 L22.0,32.8 L17.4,27.0 L19.6,24.3 L26.1,27.9 L28.8,26.0 L27.6,18.7 L30.9,17.5 L34.7,23.8 L38.0,23.5 L40.7,16.6 L44.1,17.2 L44.3,24.6 L47.2,26.0 L53.0,21.4 L55.7,23.6 L52.1,30.1 L54.0,32.8 L61.3,31.6 L62.5,34.9 L56.2,38.7Z M45,42 a7,7 0 1,0 -14,0 a7,7 0 1,0 14,0Z"/><path class="g2" fill-rule="evenodd" fill="#E8D49B" d="M85.6,30.0 L90.2,32.7 L89.3,36.2 L83.9,36.2 L81.9,38.9 L83.2,44.1 L80.2,45.9 L76.3,42.2 L73.0,42.6 L70.3,47.2 L66.8,46.3 L66.8,40.9 L64.1,38.9 L58.9,40.2 L57.1,37.2 L60.8,33.3 L60.4,30.0 L55.8,27.3 L56.7,23.8 L62.1,23.8 L64.1,21.1 L62.8,15.9 L65.8,14.1 L69.7,17.8 L73.0,17.4 L75.7,12.8 L79.2,13.7 L79.2,19.1 L81.9,21.1 L87.1,19.8 L88.9,22.8 L85.2,26.7Z M78,30 a5,5 0 1,0 -10,0 a5,5 0 1,0 10,0Z"/><path class="g3" fill-rule="evenodd" fill="#B9984C" d="M95.2,52.5 L98.6,54.8 L97.7,57.6 L93.7,57.7 L91.8,59.7 L92.0,63.7 L89.3,64.8 L86.7,61.7 L83.9,61.5 L81.0,64.2 L78.4,62.8 L79.3,58.8 L77.7,56.5 L73.7,55.9 L73.2,53.0 L76.9,51.2 L77.7,48.5 L75.7,45.0 L77.7,42.8 L81.3,44.5 L83.9,43.5 L85.4,39.8 L88.4,40.0 L89.3,43.9 L91.8,45.3 L95.6,44.1 L97.3,46.6 L94.8,49.7Z M90,52.5 a4,4 0 1,0 -8,0 a4,4 0 1,0 8,0Z"/></svg><img src="icon.svg" alt=""><b>إدارة الأقسام</b><div class="ld"><i></i></div><small class="ldt">جاري التحميل…</small></div>
 <script>try{var n=performance.getEntriesByType("navigation")[0];if(sessionStorage.getItem("sp")&&!(n&&n.type==="reload"))document.getElementById("splash").remove()}catch(e){}</script>
 <div class="wrap">
   <h1>التقارير</h1>
-  <div class="tabs noprint" id="rtabs" role="tablist"><button type="button" class="btn on" data-t="daily">اليومي</button><button type="button" class="btn ghost" data-t="orders">الطلبيات</button><button type="button" class="btn ghost" data-t="customers">العملاء</button><button type="button" class="btn ghost" data-t="general">العام</button></div>
+  <div class="rnav noprint" id="rtabs">
+    <button type="button" class="rtile" data-t="daily"><b>التقرير اليومي</b><small>إنتاج يوم محدد وكل الأقسام</small></button>
+    <button type="button" class="rtile" data-t="sections"><b>حسب القسم</b><small>جليز، زخرفة، رش، حريق…</small></button>
+    <button type="button" class="rtile" data-t="orders"><b>الطلبيات</b><small>المفتوحة والمتأخرة والمكتملة</small></button>
+    <button type="button" class="rtile" data-t="workers"><b>العمال</b><small>أداء كل عامل في كل الأقسام</small></button>
+    <button type="button" class="rtile" data-t="customers"><b>العملاء</b><small>طلبيات وتسليمات كل عميل</small></button>
+    <button type="button" class="rtile" data-t="general"><b>التقارير العامة</b><small>لوحة الأرقام والمقارنات</small></button>
+  </div>
+  <div class="hback noprint" id="rhback" hidden><button type="button" class="btn ghost sm" id="rhb">→ التقارير</button><b id="rht"></b></div>
   <div class="rpane" id="pane-daily">
   <div class="card noprint" id="dayBar"><h3>التقرير اليومي</h3><label>اليوم</label><input type="date" id="dayD" style="margin-bottom:10px"><div class="actbar"><button class="btn ib" id="dayGo"></button><button class="btn ghost ib" id="dayEd"></button><button class="btn ghost ib" id="dayPr"></button><button class="btn ghost ib" id="daySh"></button></div></div>
   <div id="daily"></div>
   </div>
+  <div class="rpane" id="pane-sections" hidden><div class="chips noprint" id="secChips"></div><div id="secHost"><div class="empty">اختار قسم من فوق</div></div></div>
   <div class="rpane" id="pane-orders" hidden><div id="ordersRep"></div></div>
+  <div class="rpane" id="pane-workers" hidden><div class="rpt" id="wkRep"></div></div>
   <div class="rpane" id="pane-customers" hidden><div id="custRep"></div></div>
   <div class="rpane" id="pane-general" hidden><div id="dash"></div></div>
 </div>
@@ -42,19 +52,56 @@ try{if(window.matchMedia&&window.matchMedia("(min-width: 1024px)").matches){docu
 <script src="reports.js"></script>
 <script>
 let ctl=null,octl=null,cctl=null,lastDaily=null,ENT=[];
-const TABS=["daily","orders","customers","general"];
-let tab="daily";
-function showTab(t,fresh){
-  if(!TABS.includes(t))t="daily";
+const TABS=["daily","sections","orders","workers","customers","general"];
+const TTL={daily:"التقرير اليومي",sections:"حسب القسم",orders:"الطلبيات",workers:"العمال",customers:"العملاء",general:"التقارير العامة"};
+let tab="",secKey="",secCtl={};
+const secList=()=>visibleSections().map(s=>({file:s[0],name:s[1],key:s[2]}));
+function showSection(key,fresh){
+  const L=secList(),ch=document.getElementById("secChips"),host=document.getElementById("secHost");
+  if(!L.length){host.innerHTML='<div class="empty">مفيش أقسام متاحة لحسابك</div>';return}
+  ch.innerHTML=L.map(s=>`<a class="chip ${s.key===key?"on":""}" href="#sec-${s.key}">${s.name}</a>`).join("");
+  if(!L.some(s=>s.key===key)){[...host.children].forEach(x=>x.hidden=true);if(!host.querySelector(".hint0"))host.insertAdjacentHTML("beforeend",'<div class="empty hint0">اختار قسم من فوق</div>');host.querySelector(".hint0").hidden=false;return}
+  const hn=host.querySelector(".hint0");if(hn)hn.hidden=true;
+  [...host.children].forEach(x=>{if(x.id!=="sr-"+key&&!x.classList.contains("hint0"))x.hidden=true});
+  let box=document.getElementById("sr-"+key);
+  if(!box){box=document.createElement("div");box.id="sr-"+key;host.appendChild(box);secCtl[key]=Reports.mount(box,key)}
+  else if(fresh&&secCtl[key])secCtl[key].refresh(false);
+  box.hidden=false;
+}
+let wkK="month";
+async function drawWorkers(force){
+  const box=document.getElementById("wkRep"),T=today();
+  const R={today:[T,T],week:[addDays(T,-6),T],month:[T.slice(0,8)+"01",T],all:["",""]},[f,t]=R[wkK];
+  const chips=[["today","اليوم"],["week","آخر 7 أيام"],["month","الشهر"],["all","الكل"]].map(([k,l])=>`<button type="button" class="chip ${k===wkK?"on":""}" data-k="${k}">${l}</button>`).join("");
+  box.innerHTML=`<div class="card"><div class="chips wkc">${chips}</div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn ghost sm" href="workers.html">إدارة العمال</a><a class="btn ghost sm" href="worker-search.html">بحث عن عامل</a></div></div><div id="wkOut2"><i class="sk" style="height:140px;border-radius:14px"></i></div>`;
+  box.querySelector(".wkc").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;wkK=b.dataset.k;drawWorkers(false)};
+  const S=Reports.sources,keys=Object.keys(S);
+  const res=await Promise.allSettled(keys.map(k=>Reports.getData(k,force)));
+  const M=new Map();
+  res.forEach((r,i)=>{if(r.status!=="fulfilled")return;r.value.prod.forEach(x=>{if(!x.w||(f&&x.d<f)||(t&&x.d>t))return;
+    const o=M.get(x.w)||{w:x.w,q:0,days:new Set(),s:new Map()};o.q+=x.qty;o.days.add(x.d);o.s.set(S[keys[i]].name,(o.s.get(S[keys[i]].name)||0)+x.qty);M.set(x.w,o)})});
+  const L=[...M.values()].sort((a,b)=>b.q-a.q),out=document.getElementById("wkOut2");
+  out.innerHTML=L.length?`<div class="card"><div class="sec-head"><h3>أداء العمال (كل الأقسام)</h3></div><div class="scroll"><table class="rs"><thead><tr><th>العامل</th><th>الإجمالي</th><th>أيام</th><th>متوسط/يوم</th><th>الأقسام</th></tr></thead><tbody>${L.map(o=>`<tr><td data-label="العامل"><b>${esc(o.w)}</b></td><td data-label="الإجمالي"><b>${nf(o.q)}</b></td><td data-label="أيام">${o.days.size}</td><td data-label="متوسط/يوم">${nf(Math.round(o.q/o.days.size))}</td><td data-label="الأقسام"><span class="cchips">${[...o.s].sort((a,b)=>b[1]-a[1]).map(([n,q])=>`<span class="tag">${esc(n)} · ${nf(q)}</span>`).join("")}</span></td></tr>`).join("")}</tbody></table></div></div>`:'<div class="card"><div class="empty">مفيش أسماء عمال مسجلة في الفترة دي</div></div>';
+}
+function showTab(hh,fresh){
+  let t=hh||"";secKey="";
+  if(/^sec-/.test(t)){secKey=t.slice(4);t="sections"}
+  if(!TABS.includes(t))t="";
   tab=t;
   TABS.forEach(k=>{document.getElementById("pane-"+k).hidden=k!==t});
-  document.querySelectorAll("#rtabs button").forEach(b=>{const on=b.dataset.t===t;b.classList.toggle("on",on);b.classList.toggle("ghost",!on);b.setAttribute("aria-selected",on)});
+  document.getElementById("rtabs").hidden=!!t;
+  document.getElementById("rhback").hidden=!t;
+  const nm=t==="sections"&&secKey?((secList().find(s=>s.key===secKey)||{}).name||""):"";
+  document.getElementById("rht").textContent=t?(nm?"تقرير "+nm:TTL[t]):"";
   try{window.markSub&&markSub()}catch(_){}
-  if(t==="customers"){if(!cctl)cctl=Reports.customersReport("custRep");else if(fresh)cctl.refresh(false)} // يتحمّل أول مرة بس لما تفتح التبويب
+  if(t==="sections")showSection(secKey,fresh);
+  if(t==="workers")drawWorkers(!!fresh);
+  if(t==="customers"){if(!cctl)cctl=Reports.customersReport("custRep");else if(fresh)cctl.refresh(false)}
   if(fresh){if(t==="general"&&ctl)ctl.refresh(false);if(t==="orders"&&octl)octl.refresh(false)}
 }
-document.getElementById("rtabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;try{history.replaceState(null,"","#"+b.dataset.t)}catch(_){}showTab(b.dataset.t,true);scrollTo({top:0})});
-addEventListener("hashchange",()=>showTab(location.hash.slice(1),true));
+document.getElementById("rtabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;location.hash=b.dataset.t;scrollTo({top:0})});
+document.getElementById("rhb").onclick=()=>{if(/^#.+/.test(location.hash)&&history.length>1)history.back();else{try{history.replaceState(null,"",location.pathname)}catch(_){}showTab("",false)}};
+addEventListener("hashchange",()=>{showTab(location.hash.slice(1),true);setTimeout(()=>{tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"";try{markSub()}catch(_){}},0)});
 
 [["dayGo","eye","عرض"],["dayEd","edit","تعديل"],["dayPr","print","طباعة"],["daySh","share","إرسال واتساب"]].forEach(([i,k,t])=>{document.getElementById(i).innerHTML=ib(k,t)});
 const WDN=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
