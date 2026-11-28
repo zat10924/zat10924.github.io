@@ -988,7 +988,7 @@ function customersReport(rootId){
     <div class="chips rch">${CK.map(c=>`<button type="button" class="chip ${c[0]===st.k?"on":""}" data-k="${c[0]}">${c[1]}</button>`).join("")}</div>
     <div class="two"><div><label>تاريخ الطلبية من</label><input type="date" class="rf"></div><div><label>إلى</label><input type="date" class="rt"></div></div>
   </div>
-  <div class="kpis ck" data-ps="kpi">${skelKpis(4)}</div>
+  <div class="kpis ckp" data-ps="kpi">${skelKpis(4)}</div>
   <div class="card" data-ps="insights"><div class="sec-head"><h3 class="hi">${ui("sparkles")}<span>ملاحظات ذكية</span></h3></div><div class="rins"></div></div>
   <div class="card" data-ps="cust"><div class="sec-head"><h3>العملاء</h3></div><div class="scroll rcu"></div></div>
   <div class="card" data-ps="late"><div class="sec-head"><h3>تسليمات اتأخرت عن الميعاد</h3></div><div class="scroll rlt"></div></div>
@@ -1026,7 +1026,7 @@ function customersReport(rootId){
     const cl=[...C.values()].sort((a,b)=>b.req-a.req),named=cl.filter(c=>c.name!=="طلبيات بدون اسم");
     const pct=(a,b)=>b?Math.round(a/b*100):null;
     const otp=pct(onTime.length,withDue.length);
-    $(".ck").innerHTML=`<div class="kpi"><div class="kv">${nf(named.length)}</div><small>عملاء · ${ordN(all.length)}</small></div>
+    $(".ckp").innerHTML=`<div class="kpi"><div class="kv">${nf(named.length)}</div><small>عملاء · ${ordN(all.length)}</small></div>
       <div class="kpi"><div class="kv">${otp==null?"—":otp+"%"}</div><small>تسليم في الميعاد${withDue.length?` (${nf(onTime.length)} من ${nf(withDue.length)})`:""}</small></div>
       <div class="kpi"><div class="kv">${avgD==null?"—":nf(avgD)}</div><small>متوسط أيام التنفيذ (من الطلب للتسليم)</small></div>
       <div class="kpi"><div class="kv">${nf(short)}</div><small>عجز اتسلّم${shortN?` في ${nf(shortN)} طلبية`:""}</small></div>`;
@@ -1053,11 +1053,11 @@ function customersReport(rootId){
     st.last={f,t,all,cl,named,I,otp,withDue,onTime,short,shortN,lateOpen,lateDl,avgD};
   }
   async function refresh(force){
-    $(".ck").innerHTML=skelKpis(4);
+    $(".ckp").innerHTML=skelKpis(4);
     await groupTitles(force);
     const res=await Promise.allSettled(CUST_SECS.map(k=>getData(k,force)));
     res.forEach((r,i)=>{const k=CUST_SECS[i];if(r.status==="fulfilled"){st.data[k]=r.value;delete st.err[k]}else st.err[k]=true});
-    if(Object.keys(st.err).length===CUST_SECS.length){$(".ck").innerHTML='<div class="empty err-state" style="grid-column:1/-1">تعذر تحميل التقرير<br><button class="btn sm rr">إعادة المحاولة</button></div>';$(".rr").onclick=()=>refresh(true);return}
+    if(Object.keys(st.err).length===CUST_SECS.length){$(".ckp").innerHTML='<div class="empty err-state" style="grid-column:1/-1">تعذر تحميل التقرير<br><button class="btn sm rr">إعادة المحاولة</button></div>';$(".rr").onclick=()=>refresh(true);return}
     st.rows=build();syncDates();draw();
   }
   $(".rch").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;st.k=b.dataset.k;st.more=false;st.moreL=false;$$(".rch .chip").forEach(c=>c.classList.toggle("on",c===b));syncDates();draw()};
