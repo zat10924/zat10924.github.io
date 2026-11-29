@@ -2281,6 +2281,7 @@ const UI={
 /* ===== شريط تنقل سفلي للموبايل: الرئيسية / الأقسام / التقارير / العمال / المزيد ===== */
 function mobileNav(active,mnB){
   if(document.getElementById("gnav"))return;
+  if(/(^|\/)ai(\.html)?$/.test(location.pathname))return; // صفحة المساعد الذكي: بدون شريط سفلي (كان يغطي خانة الكتابة)
   const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   const I={home:ico("home"),grid:svg('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),rep:ico("chart"),wk:ico("hat"),more:svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
   const secItems=()=>[...(canSee(PROD[0])?[PROD]:[]),...(canSee(ORDERS[0])?[ORDERS]:[]),...visibleSections()];

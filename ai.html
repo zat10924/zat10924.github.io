@@ -739,6 +739,10 @@ button.xc-card{cursor:pointer;transition:transform .18s,border-color .2s}button.
 @media(prefers-reduced-motion:reduce){.x-app .x-acts button.busy svg,.x-app .x-mic.rec{animation:none}}
 .x-sheet .x-filters .spw{grid-column:1/-1}
 .x-sheet .x-filters .spb{margin:2px 0}
+/* إزالة الشريط السفلي نهائياً من صفحة المساعد وإعطاء المحادثة الارتفاع كاملاً */
+#gnav,.tabbar,#gsheet{display:none!important}
+body.hasgnav .wrap,body .wrap.xw{padding-bottom:calc(14px + env(safe-area-inset-bottom))!important}
+.x-app .x-shell{height:calc(100dvh - 170px)!important}
 </style>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
