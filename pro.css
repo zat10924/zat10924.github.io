@@ -193,3 +193,8 @@ tbody tr:last-child td{border-bottom:0}
   /* لو كبسولة بدون أي زر ظاهر تختفي بدل ما تفضل فاضية */
   #pbar:empty{display:none}
 }
+
+/* التحكم في الشريط السفلي من الإعدادات › الواجهة */
+body.ui-nonav #gnav,body.ui-nonav .tabbar,body.ui-nonav #gsheet{display:none!important}
+body.ui-nonav .wrap,body.ui-nonav.hasgnav .wrap,body.ui-nonav.hasgnav.hasbar .wrap{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
+body.ui-nonav.hasgnav #pbar{bottom:calc(10px + env(safe-area-inset-bottom))!important}

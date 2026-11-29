@@ -2245,18 +2245,19 @@ var s=document.createElement("script");s.src=b+"mas-ux.js";s.defer=true;document
 /* ===== التحكم في القائمة والكبسولة ودايرة التسجيل (من الإعدادات › الواجهة) =====
    القيم الافتراضية حسب الدور، والمدير يغيّرها لكل دور وبتتخزن في جدول ui_config (setup_ui_config.sql).
    لو الجدول لسه مش موجود البرنامج بيشتغل بالافتراضي من غير أي خطأ. */
-const UI_DEF={admin:{menu:true,cap:false,fab:true},owner:{menu:true,cap:false,fab:false},manager:{menu:true,cap:true,fab:true},worker:{menu:false,cap:true,fab:true}};
+const UI_DEF={admin:{menu:true,cap:false,fab:true,nav:true},owner:{menu:true,cap:false,fab:false,nav:true},manager:{menu:true,cap:true,fab:true,nav:true},worker:{menu:false,cap:true,fab:true,nav:true}};
 const UI={
   raw(){try{return JSON.parse(localStorage.getItem("ui_cfg")||"null")||{}}catch(e){return{}}},
   of(role){
     const d=UI_DEF[role]||UI_DEF.worker,c=((UI.raw().roles||{})[role])||{};
     const b=k=>typeof c[k]==="boolean"?c[k]:d[k];
-    return{menu:b("menu"),cap:b("cap"),fab:b("fab")};
+    return{menu:b("menu"),cap:b("cap"),fab:b("fab"),nav:b("nav")};
   },
   apply(){
     if(!document.body)return;
     const g=UI.of(ME&&ME.role||"worker"),cl=document.body.classList,hasNav=!!document.querySelector("#gnav");
-    cl.toggle("ui-nomenu",hasNav&&!g.menu);               // ما نخفيش القائمة لو مفيش شريط سفلي بديل
+    cl.toggle("ui-nonav",!g.nav);                          // إخفاء الشريط السفلي بالكامل
+    cl.toggle("ui-nomenu",hasNav&&g.nav&&!g.menu);               // ما نخفيش القائمة لو مفيش شريط سفلي بديل
     cl.toggle("ui-nofab",!g.fab);
     cl.toggle("ui-nocap",!g.cap&&/production\.html$/.test(location.pathname)); // كبسولة الحريق تبويبات أساسية فمش بتتخفي
     cl.toggle("gfab",g.fab&&!!document.querySelector("#gnav .gfab"));
@@ -2281,7 +2282,6 @@ const UI={
 /* ===== شريط تنقل سفلي للموبايل: الرئيسية / الأقسام / التقارير / العمال / المزيد ===== */
 function mobileNav(active,mnB){
   if(document.getElementById("gnav"))return;
-  if(/(^|\/)ai(\.html)?$/.test(location.pathname))return; // صفحة المساعد الذكي: بدون شريط سفلي (كان يغطي خانة الكتابة)
   const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   const I={home:ico("home"),grid:svg('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),rep:ico("chart"),wk:ico("hat"),more:svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
   const secItems=()=>[...(canSee(PROD[0])?[PROD]:[]),...(canSee(ORDERS[0])?[ORDERS]:[]),...visibleSections()];
