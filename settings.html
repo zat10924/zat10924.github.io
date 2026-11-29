@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.github.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#642631">
 <link rel="manifest" href="manifest.json">
@@ -472,6 +473,14 @@ window.uiInit=function(){
     catch(e){const m=String((e&&e.message)||e);say(/ui_config|relation|schema cache/i.test(m)?"الجدول مش موجود. شغّل ملف setup_ui_config.sql في Supabase الأول.":"تعذّر الحفظ: "+m,true)}
     finally{ui_save.disabled=ui_reset.disabled=false}
   };
+  (()=>{ // سجل الأخطاء
+    const box=document.createElement("div");box.className="card";box.style.marginTop="10px";
+    const draw2=()=>{let L=[];try{L=JSON.parse(localStorage.getItem("mas_errlog")||"[]")}catch(e){logErr(e)}
+      box.innerHTML=`<div class="sethead"><h3>سجل الأخطاء (على الجهاز ده)</h3></div>`+(L.length?`<div style="max-height:220px;overflow:auto;font-size:12px;direction:ltr;text-align:left">${L.slice().reverse().map(x=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><b>${esc(x.p)}</b> · ${esc(x.t.slice(11,19))} — ${esc(x.m)}</div>`).join("")}</div><button class="btn ghost sm" id="el_clr" style="margin-top:8px">مسح السجل</button>`:`<div class="hint">مفيش أخطاء مسجلة. 👌</div>`);
+      const b=box.querySelector("#el_clr");if(b)b.onclick=()=>{localStorage.removeItem("mas_errlog");draw2()};
+    };
+    draw2();ui_roles.after(box);
+  })();
   ui_save.onclick=()=>run(()=>UI.save(collect()),"اتحفظت. هتظهر لكل المستخدمين مع أول فتح أو تحديث.");
   ui_reset.onclick=()=>{if(!confirm("الرجوع للوضع الافتراضي لكل الأدوار؟"))return;run(async()=>{await UI.save({});draw()},"رجعت للوضع الافتراضي.")};
   draw();

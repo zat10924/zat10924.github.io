@@ -1,5 +1,21 @@
+/* ===== سجل الأخطاء: بدل ما الأخطاء تتبلع بصمت، بتتسجل (آخر 60) وتظهر للمدير في الإعدادات › الواجهة ===== */
+function logErr(e,ctx){
+  try{
+    const m=String((e&&(e.message||e.error_description))||e||"").slice(0,300);
+    if(!m||/AbortError|ResizeObserver|Failed to fetch|NetworkError|Load failed/i.test(m)){return}
+    console.warn("[MAS]",ctx||"",e);
+    const L=JSON.parse(localStorage.getItem("mas_errlog")||"[]");
+    L.push({t:new Date().toISOString(),p:location.pathname.split("/").pop()||"index",m,c:ctx||""});
+    localStorage.setItem("mas_errlog",JSON.stringify(L.slice(-60)));
+  }catch(_){}
+}
+try{
+  addEventListener("error",ev=>logErr(ev.error||ev.message,"window.onerror"));
+  addEventListener("unhandledrejection",ev=>logErr(ev.reason,"promise"));
+}catch(_){}
+
 /* ===== إعدادات الجهاز: الخط والحجم والأرقام والطباعة (محفوظة على الجهاز) ===== */
-const SET={get(k,d){try{const v=localStorage.getItem("set_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("set_"+k,JSON.stringify(v))}catch(e){}}};
+const SET={get(k,d){try{const v=localStorage.getItem("set_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("set_"+k,JSON.stringify(v))}catch(e){logErr(e)}}};
 // [اسم الخط, استعلام جوجل, الاسم بالعربي]
 const FONTS={tajawal:["Tajawal","Tajawal:wght@400;500;700;800","تجوال"],cairo:["Cairo","Cairo:wght@400;500;600;700;800","القاهرة"],plex:["IBM Plex Sans Arabic","IBM+Plex+Sans+Arabic:wght@400;500;600;700","آي بي إم بلكس"],almarai:["Almarai","Almarai:wght@400;700;800","المراعي"],kufi:["Noto Kufi Arabic","Noto+Kufi+Arabic:wght@400;500;600;700","نوتو كوفي"]};
 function loadFont(k){
@@ -50,7 +66,7 @@ const Snd=(()=>{
   function play(k,force){
     const ui=k==="tap"||k==="open";
     if(SET.get("snd",true)&&(force||!ui||SET.get("sndtap",true)))(SEQ[k]||[]).forEach(a=>note(...a));
-    if(SET.get("hap",true)&&navigator.vibrate&&VIB[k]&&!document.hidden&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)){try{navigator.vibrate(VIB[k])}catch(e){}}
+    if(SET.get("hap",true)&&navigator.vibrate&&VIB[k]&&!document.hidden&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)){try{navigator.vibrate(VIB[k])}catch(e){logErr(e)}}
   }
   return{play,warm:ac,tap(){const n=performance.now();if(n-last>40){last=n;play("tap")}}};
 })();
@@ -224,9 +240,9 @@ let ME=null,_today=null;
 // يجيب دور المستخدم وقسمه + تاريخ السيرفر. لو جدول profiles لسه مش متعمل (قبل تشغيل setup_roles_v2.sql) بيشتغل كمدير عشان البرنامج ما يقفش.
 // جلسة الدخول: لو مفيش نت والتوكن منتهي نكمل بآخر جلسة محفوظة بدل ما نرجّع المستخدم لصفحة الدخول
 async function getSess(){
-  let s=null;try{s=(await db.auth.getSession()).data.session}catch(e){}
+  let s=null;try{s=(await db.auth.getSession()).data.session}catch(e){logErr(e)}
   if(s)return s;
-  if(!navigator.onLine){try{const o=JSON.parse(localStorage.getItem("sb-bzhxdikcyxkdojwlswhq-auth-token")||"null");if(o&&o.user&&o.user.id)return o}catch(e){}}
+  if(!navigator.onLine){try{const o=JSON.parse(localStorage.getItem("sb-bzhxdikcyxkdojwlswhq-auth-token")||"null");if(o&&o.user&&o.user.id)return o}catch(e){logErr(e)}}
   return null;
 }
 async function loadMe(){
@@ -242,7 +258,7 @@ async function loadMe(){
     return r};
   const[p,t,lm]=await Promise.all([getP(),db.rpc("server_today"),Promise.resolve(db.rpc("lab_me")).then(r=>r,()=>({data:null}))]);
   // آخر ظهور (مرة كل جلسة) — بيتجاهل الخطأ لو العمود لسه مش موجود
-  try{if(!p.error&&navigator.onLine&&!sessionStorage.getItem("seen")){sessionStorage.setItem("seen","1");db.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",session.user.id).then(()=>{},()=>{})}}catch(e){}
+  try{if(!p.error&&navigator.onLine&&!sessionStorage.getItem("seen")){sessionStorage.setItem("seen","1");db.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",session.user.id).then(()=>{},()=>{})}}catch(e){logErr(e)}
   if(!t.error&&t.data)_today=String(t.data).slice(0,10);
   // Deny by default: a failed profiles lookup must never grant an admin role
   // or trust a cached role for protected operations.
@@ -257,7 +273,7 @@ async function loadMe(){
     :{id:session.user.id,name:p.data?.full_name||"",email:session.user.email||"",role:p.data?.role||null,section:p.data?.section||null,sections:secList(p.data),active:p.data?.active!==false,perms:p.data?.perms||{},avatar:safeAv(p.data?.avatar),phone:p.data?.phone||"",whatsapp:p.data?.whatsapp||"",fire_role:p.data?.fire_role||""};
   // صلاحية المختبر (view/edit أو null): بتحدد ظهور رابط المختبر في القائمة
   ME.lab=(lm&&lm.data&&lm.data.level)||(cachedMe&&cachedMe.lab)||null;
-  if(!p.error)try{localStorage.setItem("me_"+session.user.id,JSON.stringify(ME))}catch(e){}
+  if(!p.error)try{localStorage.setItem("me_"+session.user.id,JSON.stringify(ME))}catch(e){logErr(e)}
   return ME;
 }
 // كل الأقسام اللي المستخدم متابعها (القسم الأساسي + الأقسام الإضافية)
@@ -282,7 +298,7 @@ async function requireAuth(file){
     ["t-done","o-closed"].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display="none"});
     if(location.hash==="#done")history.replaceState(null,"",location.pathname+location.search);
   }
-  try{masAiMount()}catch(e){}
+  try{masAiMount()}catch(e){logErr(e)}
   return session;
 }
 /* المساعد العائم: بيتحمّل مرة واحدة بعد الدخول، لمن يملك صلاحية التقارير فقط (نفس شرط الخادم) */
@@ -352,7 +368,7 @@ function initShortcuts(ctx){
   };
   const focusSearch=()=>{
     const cand=[...document.querySelectorAll('input[type="search"],#q')].find(x=>x.offsetParent!==null&&!x.disabled);
-    if(cand){cand.focus();try{cand.select()}catch(e){}return true}
+    if(cand){cand.focus();try{cand.select()}catch(e){logErr(e)}return true}
     return false;
   };
   const secs=()=>visibleSections();
@@ -397,7 +413,7 @@ function initShortcuts(ctx){
     document.head.appendChild(st);
   }
   // زر في قائمة الحساب
-  try{const out=IS_PC&&ctx.um&&ctx.um.querySelector("#umout");if(out){const b=document.createElement("button");b.type="button";b.innerHTML="<span>اختصارات الكيبورد (؟)</span>";b.onclick=()=>{ctx.um.hidden=true;help()};out.before(b)}}catch(e){}
+  try{const out=IS_PC&&ctx.um&&ctx.um.querySelector("#umout");if(out){const b=document.createElement("button");b.type="button";b.innerHTML="<span>اختصارات الكيبورد (؟)</span>";b.onclick=()=>{ctx.um.hidden=true;help()};out.before(b)}}catch(e){logErr(e)}
 
   document.addEventListener("keydown",e=>{
     if(e.isComposing||e.defaultPrevented)return;
@@ -430,7 +446,7 @@ function initShortcuts(ctx){
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("kbh")){e.stopPropagation();closeHelp()}},true);
 }
 function renderNav(active){
-  if(active===""||active==="index.html")setTimeout(()=>{try{showWhatsNew()}catch(e){}},1200);
+  if(active===""||active==="index.html")setTimeout(()=>{try{showWhatsNew()}catch(e){logErr(e)}},1200);
   const cur=SECTIONS.find(s=>s[0]===active)||(active===ORDERS[0]?ORDERS:active===REPORTS[0]?REPORTS:active===PROD[0]?PROD:active===ACTIVITY[0]?ACTIVITY:active===CATALOG[0]?CATALOG:active===WORKERS[0]?WORKERS:active===SEARCH[0]?SEARCH:active===WSEARCH[0]?WSEARCH:active===PROFILE[0]?PROFILE:active===USERS[0]?USERS:active===SETTINGS[0]?SETTINGS:active===AI[0]?AI:null),acc=cur?cur[3]:"var(--pri)";
   document.body.classList.add("hasside");document.body.style.setProperty("--acc",acc);
   const app=typeof APP!=="undefined"?APP:"إدارة الأقسام";
@@ -471,20 +487,20 @@ function renderNav(active){
   <div class="side-foot"><a class="sh ${active===PROFILE[0]?"on":""}" href="profile.html" style="--c:var(--pri)">${ico("user")}<span>ملفي الشخصي</span></a><a class="sh ${active===SETTINGS[0]?"on":""}" href="settings.html" style="--c:var(--pri)">${ico("cog")}<span>الإعدادات</span></a><button class="sh" id="th"></button><button class="sh" id="out">${ico("out")}<span>تسجيل الخروج</span></button><div class="ver" title="تاريخ الإصدار ${APP_BUILD}">الإصدار ${APP_VERSION}</div></div>`;
   const scrim=document.createElement("div");scrim.className="scrim";scrim.id="scrim";
   document.body.prepend(h);document.body.appendChild(side);document.body.appendChild(scrim);
-  const open=v=>{document.body.classList.toggle("sideopen",v);if(v)setTimeout(()=>{try{const c=side.querySelector(".sg.cur");c&&c.scrollIntoView({block:"center"})}catch(e){}},80);const m=h.querySelector("#mn");m&&m.setAttribute("aria-expanded",v?"true":"false")};
+  const open=v=>{document.body.classList.toggle("sideopen",v);if(v)setTimeout(()=>{try{const c=side.querySelector(".sg.cur");c&&c.scrollIntoView({block:"center"})}catch(e){logErr(e)}},80);const m=h.querySelector("#mn");m&&m.setAttribute("aria-expanded",v?"true":"false")};
   const mnB=h.querySelector("#mn"),wide=()=>matchMedia("(min-width:1100px)").matches;
-  try{if(localStorage.getItem("navhide")==="1")document.body.classList.add("navhide")}catch(e){}
+  try{if(localStorage.getItem("navhide")==="1")document.body.classList.add("navhide")}catch(e){logErr(e)}
   const syncMn=()=>mnB.setAttribute("aria-expanded",String(wide()?!document.body.classList.contains("navhide"):document.body.classList.contains("sideopen")));
   mnB.setAttribute("aria-controls","side");syncMn();
   /* الكمبيوتر: القائمة بتظهر وتختفي بالضغط على زر القائمة (ومحفوظة). التابلت والموبايل: بتنزلق فوق الصفحة وتقفل لوحدها */
-  mnB.onclick=()=>{if(wide()){const v=document.body.classList.toggle("navhide");try{localStorage.setItem("navhide",v?"1":"0")}catch(e){}syncMn()}else open(true)};
+  mnB.onclick=()=>{if(wide()){const v=document.body.classList.toggle("navhide");try{localStorage.setItem("navhide",v?"1":"0")}catch(e){logErr(e)}syncMn()}else open(true)};
   scrim.onclick=()=>open(false);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("sideopen"))open(false)});
   side.querySelectorAll(".ddt").forEach(b=>b.onclick=()=>{const g=b.parentElement,on=g.classList.toggle("open");b.setAttribute("aria-expanded",String(on))});
   side.querySelectorAll(".sg.dd .sub a").forEach(a=>a.addEventListener("click",()=>setTimeout(()=>open(false),60)));
   side.querySelectorAll(".sgt").forEach(b=>b.onclick=()=>{
     const g=b.parentElement,shut=g.classList.toggle("shut");b.setAttribute("aria-expanded",String(!shut));
-    NAVG[g.dataset.g]=!shut;try{localStorage.setItem("navg",JSON.stringify(NAVG))}catch(e){}
+    NAVG[g.dataset.g]=!shut;try{localStorage.setItem("navg",JSON.stringify(NAVG))}catch(e){logErr(e)}
   });
   h.querySelector("#rf").onclick=async e=>{const b=e.currentTarget;if(b.dataset.busy)return;b.dataset.busy="1";b.classList.add("spin");try{await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));const fn=typeof window.__masRefresh==="function"?window.__masRefresh:(typeof load==="function"?load:null);if(fn){await Promise.race([Promise.resolve(fn()),new Promise(r=>setTimeout(r,12000))]);if(typeof toast==="function")toast("تم التحديث","ok")}else{location.reload();return}}catch(x){if(typeof toast==="function")toast("تعذّر التحديث — جرّب تاني","warn")}finally{delete b.dataset.busy;setTimeout(()=>b.classList.remove("spin"),400)}};
   side.querySelector("#th").onclick=toggleTheme;syncThemeIcon();
@@ -516,13 +532,13 @@ function renderNav(active){
   const apply=(init)=>{
     let k=location.hash.slice(1);if(k==="reports")k="prod";
     const t=subs.includes(k)?k:(subs[0]||"");
-    if(subs.length&&typeof tab!=="undefined"){tab=t;if(!init||t!=="open"&&t!=="log")try{setTab()}catch(e){}}
+    if(subs.length&&typeof tab!=="undefined"){tab=t;if(!init||t!=="open"&&t!=="log")try{setTab()}catch(e){logErr(e)}}
     markSub();open(false);if(!init)window.scrollTo(0,0);
   };
   const wrap=document.querySelector(".wrap");if(wrap&&cur)wrap.prepend(head);
   window.addEventListener("hashchange",()=>apply(false));apply(true);
-  try{initShortcuts({subs,mnB,side,um,active})}catch(e){}
-  try{mobileNav(active,mnB)}catch(e){}
+  try{initShortcuts({subs,mnB,side,um,active})}catch(e){logErr(e)}
+  try{mobileNav(active,mnB)}catch(e){logErr(e)}
   if(_today&&_today!==new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10))setTimeout(()=>toast("تاريخ تليفونك مختلف عن السيرفر، البرنامج هيستخدم تاريخ السيرفر","warn"),1200);
   applyPerms();hideSplash();updateBadge();
   setTimeout(()=>document.documentElement.classList.add("settled"),1600);
@@ -585,9 +601,9 @@ window.addEventListener("afterprint",()=>{
 
 /* ===== شاشة البداية (مرة واحدة في الجلسة) ===== */
 function hideSplash(){
-  try{window.__navStop&&window.__navStop()}catch(e){}
+  try{window.__navStop&&window.__navStop()}catch(e){logErr(e)}
   const s=document.getElementById("splash");if(!s)return;
-  try{sessionStorage.setItem("sp","1")}catch(e){}
+  try{sessionStorage.setItem("sp","1")}catch(e){logErr(e)}
   setTimeout(()=>{s.classList.add("done");setTimeout(()=>{s.classList.add("hide");setTimeout(()=>s.remove(),500)},260)},Math.max(0,600-performance.now()));
 }
 setTimeout(hideSplash,6000);
@@ -605,7 +621,7 @@ setTimeout(hideSplash,6000);
     try{
       const fn=typeof window.__masRefresh==="function"?window.__masRefresh:(typeof load==="function"?load:null);
       if(fn)Promise.resolve(fn()).catch(()=>{});
-    }catch(e){}
+    }catch(e){logErr(e)}
   }
   addEventListener("mas-data",run);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(run,300)});
@@ -714,7 +730,7 @@ function ghFiles(files){
 }
 async function ghChanges(){
   const K="mas_gh_log";let o=null;
-  try{o=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
+  try{o=JSON.parse(localStorage.getItem(K)||"null")}catch(e){logErr(e)}
   if(o&&Date.now()-o.t<20*60000){window.GH_STAT=o.l.length?"ok":"empty";return o.l}
   try{
     if(!navigator.onLine||typeof GH_REPO==="undefined"){window.GH_STAT="offline";throw 0}
@@ -728,12 +744,12 @@ async function ghChanges(){
       let lines=m.split("\n").slice(/^merge pull request/i.test(m)?1:0).map(x=>x.replace(/^[\s\-*•]+/,"").trim()).filter(Boolean);
       if(!/[\u0600-\u06FF]/.test(m)){
         /* رسالة إنجليزي (زي Add files via upload): نطلّع ملخص تلقائي من أسماء الملفات اللي اتغيّرت */
-        lines=[];if(det++<5){try{const rr=await fetch("https://api.github.com/repos/"+GH_REPO+"/commits/"+c.sha,H);if(rr.ok){const f=ghFiles((await rr.json()).files);if(f)lines=[f]}}catch(e){}}
+        lines=[];if(det++<5){try{const rr=await fetch("https://api.github.com/repos/"+GH_REPO+"/commits/"+c.sha,H);if(rr.ok){const f=ghFiles((await rr.json()).files);if(f)lines=[f]}}catch(e){logErr(e)}}
       }
       if(lines.length)l.push({sha:c.sha,d:String((c.commit.committer&&c.commit.committer.date)||"").slice(0,10),lines});
     }
     window.GH_STAT=l.length?"ok":"empty";
-    try{localStorage.setItem(K,JSON.stringify({t:Date.now(),l}))}catch(e){}
+    try{localStorage.setItem(K,JSON.stringify({t:Date.now(),l}))}catch(e){logErr(e)}
     return l;
   }catch(e){return o?o.l:[]}
 }
@@ -751,7 +767,7 @@ async function showWhatsNew(force){
     const l=await ghChanges();
     if(!l.length){if(force)toast("مفيش ملاحظات لهذا الإصدار");return}
     key=l[0].sha;seenK="mas_seen_sha";
-    let seen="";try{seen=localStorage.getItem(seenK)||""}catch(e){}
+    let seen="";try{seen=localStorage.getItem(seenK)||""}catch(e){logErr(e)}
     const n=l.findIndex(x=>x.sha===seen);
     if(!force&&n===0)return;
     const fresh=force?l.slice(0,6):(n<0?l.slice(0,5):l.slice(0,n));
@@ -788,7 +804,7 @@ function _mSnap(d){const o={};d.querySelectorAll("select[id],input[id]").forEach
 function _mRestore(snap){
   const apply=()=>{const d=document.getElementById("ov");if(!d)return;for(const id in snap){const el=d.querySelector("#"+CSS.escape(id));if(el&&el.value!==snap[id]){el.value=snap[id];if(el.value===snap[id]){el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}}}};
   setTimeout(apply,0);setTimeout(()=>{apply();const d=document.getElementById("ov");const n=d&&d.querySelector("input[type=number]");if(n){n.focus();try{n.select()}catch(x){}}},260);
-  try{toast("تم الحفظ — سجّل التالي")}catch(e){}
+  try{toast("تم الحفظ — سجّل التالي")}catch(e){logErr(e)}
 }
 function today(){return _today||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function fmtD(d){return new Date(d+"T00:00:00").toLocaleDateString("ar-EG")}
@@ -810,23 +826,23 @@ function ask(msg,yes="نعم، احذف"){return new Promise(res=>{
   document.addEventListener("DOMContentLoaded",()=>document.body.appendChild(o));
   const pend=()=>{try{return Q_.get().length}catch(e){return 0}};
   /* نسخة صغيرة من عدد التسجيلات المعلقة في IndexedDB عشان الـ sw.js يقراها (هو مش بيشوف localStorage) */
-  const meta=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const q=indexedDB.open("mas-meta",1);q.onupgradeneeded=()=>q.result.createObjectStore("k");q.onsuccess=()=>res(q.result);q.onerror=q.onblocked=()=>res(null)}catch(e){res(null)}}));return{put:async(k,v)=>{const d=await open();if(!d)return;try{d.transaction("k","readwrite").objectStore("k").put(v,k)}catch(e){}}}})();
+  const meta=(()=>{let p=null;const open=()=>p||(p=new Promise(res=>{try{const q=indexedDB.open("mas-meta",1);q.onupgradeneeded=()=>q.result.createObjectStore("k");q.onsuccess=()=>res(q.result);q.onerror=q.onblocked=()=>res(null)}catch(e){res(null)}}));return{put:async(k,v)=>{const d=await open();if(!d)return;try{d.transaction("k","readwrite").objectStore("k").put(v,k)}catch(e){logErr(e)}}}})();
   window.masMeta=meta;
   /* Background Sync: نسجّل طلب "نبّهني لما النت يرجع" والنت واقع، والمتصفح بيصحّي الـ sw.js لما الاتصال يرجع حتى لو البرنامج مقفول */
-  const regSync=()=>{try{navigator.serviceWorker.ready.then(r=>r.sync&&r.sync.register("net-back")).catch(()=>{})}catch(e){}};
+  const regSync=()=>{try{navigator.serviceWorker.ready.then(r=>r.sync&&r.sync.register("net-back")).catch(()=>{})}catch(e){logErr(e)}};
   function down(){
     regSync();
     clearTimeout(hide);o.classList.remove("back","show");void o.offsetWidth;
     const n=pend();
     T.textContent="انقطع الاتصال بالإنترنت";
     S.textContent=n?n+" تسجيل محفوظ على الجهاز وهيتبعت أول ما يرجع الاتصال":"تقدر تكمل شغل، والتسجيلات هتتحفظ وتتبعت لما يرجع الاتصال";
-    o.classList.add("show");try{Snd.play("warn")}catch(e){}
-    try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}
+    o.classList.add("show");try{Snd.play("warn")}catch(e){logErr(e)}
+    try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){logErr(e)}
   }
   function up(){
     if(!o.classList.contains("show"))return;
     o.classList.add("back");T.textContent="رجع الاتصال";S.textContent="تم الاتصال بالإنترنت من جديد";
-    try{Snd.play("success")}catch(e){}
+    try{Snd.play("success")}catch(e){logErr(e)}
     clearTimeout(hide);hide=setTimeout(()=>o.classList.remove("show","back"),2600);
   }
   /* إشعار نظام (يظهر والبرنامج في الخلفية) بانقطاع/رجوع النت، وبيختفي لوحده من الـ sw.js */
@@ -836,7 +852,7 @@ function ask(msg,yes="نعم، احذف"){return new Promise(res=>{
       if(localStorage.getItem("net_notify")==="0")return; // المستخدم قفل التنبيه من الإعدادات
       if(document.visibilityState==="visible")return; // البرنامج قدامك: الشريط جوه البرنامج كفاية
       navigator.serviceWorker.ready.then(r=>{r.active&&r.active.postMessage({type:"net",kind,body})}).catch(()=>{});
-    }catch(e){}
+    }catch(e){logErr(e)}
   };
   /* فحص حقيقي للإنترنت (navigator.onLine بيقول متصل بالشبكة بس، مش بالضرورة فيه نت) */
   async function probe(){
@@ -868,7 +884,7 @@ function ask(msg,yes="نعم، احذف"){return new Promise(res=>{
   });
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()});
   let tick=0;setInterval(()=>{tick++;if(st==="off"||tick%3===0)check()},10000); // أوفلاين: كل 10 ثواني، متصل: كل 30
-  document.addEventListener("DOMContentLoaded",()=>{meta.put("pend",pend());try{meta.put("netnotify",localStorage.getItem("net_notify")==="0"?"0":"1")}catch(e){}if(!navigator.onLine)down()});
+  document.addEventListener("DOMContentLoaded",()=>{meta.put("pend",pend());try{meta.put("netnotify",localStorage.getItem("net_notify")==="0"?"0":"1")}catch(e){logErr(e)}if(!navigator.onLine)down()});
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();
 
@@ -878,7 +894,7 @@ const _masDesktopLight=()=>!!(window.matchMedia&&window.matchMedia("(min-width: 
 try{if(_masDesktopLight()){document.documentElement.dataset.theme="light";localStorage.setItem("theme","light")}else{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}}catch(e){if(_masDesktopLight())document.documentElement.dataset.theme="light"}
 const isDark=()=>_masDesktopLight()?false:(document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches);
 function syncThemeIcon(){const b=document.getElementById("th");if(b)b.innerHTML=ico(isDark()?"sun":"moon")}
-function toggleTheme(){if(_masDesktopLight()){document.documentElement.dataset.theme="light";try{localStorage.setItem("theme","light")}catch(e){}syncThemeIcon();return}const t=isDark()?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}syncThemeIcon()}
+function toggleTheme(){if(_masDesktopLight()){document.documentElement.dataset.theme="light";try{localStorage.setItem("theme","light")}catch(e){logErr(e)}syncThemeIcon();return}const t=isDark()?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){logErr(e)}syncThemeIcon()}
 
 /* ===== بحث مساعد للقوائم الطويلة (يحافظ على select الأصلي) ===== */
 (()=>{
@@ -899,12 +915,12 @@ function toggleTheme(){if(_masDesktopLight()){document.documentElement.dataset.t
       sel.insertAdjacentElement("beforebegin",hint);hint.insertAdjacentElement("beforebegin",search);
       const userKey=()=>{const user=(typeof ME!=="undefined"&&ME&&ME.id)?ME.id:"local";return "mas_recent_select_"+user+"_"+(sel.id||sel.name||"list")};
       const recent=document.createElement("div");recent.className="smart-select-recents";search.insertAdjacentElement("afterend",recent);
-      const paintRecent=()=>{let a=[];try{a=JSON.parse(localStorage.getItem(userKey())||"[]")}catch(e){};recent.replaceChildren();a.filter(v=>[...sel.options].some(o=>o.value===v&&!o.disabled)).slice(0,4).forEach(v=>{const o=[...sel.options].find(x=>x.value===v);const b=document.createElement("button");b.type="button";b.className="smart-select-recent";b.textContent=o.textContent;b.title=o.textContent;b.addEventListener("click",()=>{sel.value=v;sel.dispatchEvent(new Event("change",{bubbles:true}));search.value="";filter();sel.focus()});recent.appendChild(b)})};
+      const paintRecent=()=>{let a=[];try{a=JSON.parse(localStorage.getItem(userKey())||"[]")}catch(e){logErr(e)};recent.replaceChildren();a.filter(v=>[...sel.options].some(o=>o.value===v&&!o.disabled)).slice(0,4).forEach(v=>{const o=[...sel.options].find(x=>x.value===v);const b=document.createElement("button");b.type="button";b.className="smart-select-recent";b.textContent=o.textContent;b.title=o.textContent;b.addEventListener("click",()=>{sel.value=v;sel.dispatchEvent(new Event("change",{bubbles:true}));search.value="";filter();sel.focus()});recent.appendChild(b)})};
       const filter=()=>{const q=clean(search.value);[...sel.options].forEach(o=>{o.hidden=!!q&&o.value!==sel.value&&!clean(o.textContent).includes(q)});recent.hidden=!!q};
       search.addEventListener("input",filter);paintRecent();
       sel.addEventListener("change",()=>{
         if(!sel.value)return;
-        try{let a=JSON.parse(localStorage.getItem(userKey())||"[]");a=[sel.value,...a.filter(v=>v!==sel.value)].slice(0,5);localStorage.setItem(userKey(),JSON.stringify(a))}catch(e){}
+        try{let a=JSON.parse(localStorage.getItem(userKey())||"[]");a=[sel.value,...a.filter(v=>v!==sel.value)].slice(0,5);localStorage.setItem(userKey(),JSON.stringify(a))}catch(e){logErr(e)}
         paintRecent();
       });
     });
@@ -999,7 +1015,7 @@ function catReady(){
     if(r.error){CAT=null;return}
     CAT={item:[],color:[],code:[]};
     r.data.forEach(x=>{if(CAT[x.kind]){CAT[x.kind].push(x.name);CATM[x.kind].set(x.name,{id:x.id,code:x.code||""})}});fillLists();
-     try{localStorage.setItem(ITEM_CACHE,JSON.stringify(CAT.item))}catch(e){}
+     try{localStorage.setItem(ITEM_CACHE,JSON.stringify(CAT.item))}catch(e){logErr(e)}
   })().catch(()=>{CAT=null});
   return _catP;
 }
@@ -1032,7 +1048,7 @@ async function checkNames(root){
   const lock=itemsLocked();let cache=null;
   if(!CAT){ // مفيش اتصال بالكتالوج: مسجّل الإنتاج بيتراجع على آخر نسخة محفوظة من الأصناف
     if(!lock)return true;
-    try{cache=JSON.parse(localStorage.getItem(ITEM_CACHE)||"null")}catch(e){}
+    try{cache=JSON.parse(localStorage.getItem(ITEM_CACHE)||"null")}catch(e){logErr(e)}
     if(!Array.isArray(cache))return true;
   }
   const similar=(list,nv)=>list.map(n=>[n,lev(norm(n),nv),Math.min(norm(n).length,nv.length)]).filter(x=>x[1]<=Math.max(1,Math.floor(x[2]/4))).sort((x,y)=>x[1]-y[1])[0];
@@ -1065,7 +1081,7 @@ const Q_={
   key(u=this.uid()){return u?"pendingQ:"+String(u):null},
   failedKey(u=this.uid()){return u?"failedQ:"+String(u):null},
   get(u=this.uid()){const k=this.key(u);if(!k)return[];try{const q=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(q)?q:[]}catch(e){return[]}},
-  set(u,v){const k=this.key(u);if(!k)return false;try{localStorage.setItem(k,JSON.stringify(v));try{if(String(u)===this.uid())masMeta.put("pend",v.length)}catch(e){}return true}catch(e){return false}},
+  set(u,v){const k=this.key(u);if(!k)return false;try{localStorage.setItem(k,JSON.stringify(v));try{if(String(u)===this.uid())masMeta.put("pend",v.length)}catch(e){logErr(e)}return true}catch(e){return false}},
   failed(u=this.uid()){const k=this.failedKey(u);if(!k)return[];try{const q=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(q)?q:[]}catch(e){return[]}},
   fail(u,it,err){const f=this.failed(u);f.push({...it,status:"Failed",err:String(err||"تعذر المزامنة"),failed_at:new Date().toISOString()});const k=this.failedKey(u);if(!k)return false;try{localStorage.setItem(k,JSON.stringify(f));return true}catch(e){return false}},
   add(it){
@@ -1105,7 +1121,7 @@ let WKA=[];
 const wkIn=(x,k)=>!!k&&(x.section===k||(Array.isArray(x.sections)&&x.sections.includes(k)));
 // القسم الحالي للصفحة (لو معروف)
 function wkCur(){
-  let cs="";try{if(typeof sec==="string")cs=sec}catch(e){}
+  let cs="";try{if(typeof sec==="string")cs=sec}catch(e){logErr(e)}
   if(/casting\.html/.test(location.pathname))return "casting";
   if(/brush\.html/.test(location.pathname))return "brush";
   if(/finish\.html/.test(location.pathname))return "finish";
@@ -1148,7 +1164,7 @@ document.addEventListener("input",e=>{const x=e.target;if(!x||x.id!=="m-wx")retu
     d.set.call(this,v);if(this._spr)this._spr()}});})();
 // ===== البرشر: عدد القوالب وعدد الصبات (اختياريين) — القيم الافتراضية بتيجي من الصنف في الأصناف =====
 // لا يتم حفظ أو استرجاع آخر عامل/صنف/كمية تلقائيًا؛ كل تسجيل جديد يبدأ فارغًا.
-try{for(const k of Object.keys(localStorage)){if(k.startsWith("smart_")||k==="recent_workers")localStorage.removeItem(k)}}catch(e){}
+try{for(const k of Object.keys(localStorage)){if(k.startsWith("smart_")||k==="recent_workers")localStorage.removeItem(k)}}catch(e){logErr(e)}
 // أزرار الكميات السريعة ثابتة ولا تحفظ آخر كمية أو تسترجعها.
 function addQuickQtyButtons(){
   const q=document.getElementById("m-q");if(!q||q.dataset.quickQty==="1")return;
@@ -1165,7 +1181,7 @@ function addQuickQtyButtons(){
 let BRC=new Map();
 async function brcLoad(){
   try{const r=await db.from("catalog").select("name,molds,pours").eq("kind","item");
-    if(r.error)return;BRC=new Map((r.data||[]).map(x=>[norm(x.name),{m:x.molds,p:x.pours}]))}catch(e){}
+    if(r.error)return;BRC=new Map((r.data||[]).map(x=>[norm(x.name),{m:x.molds,p:x.pours}]))}catch(e){logErr(e)}
 }
 const brcHtml=rec=>`<div class="two"><div><label>عدد القوالب (اختياري)</label><input type="number" id="m-mo" min="0" max="100000" inputmode="numeric" value="${rec&&rec.mo!=null?rec.mo:""}"></div><div><label>عدد الصبات (اختياري)</label><input type="number" id="m-po" min="0" max="100000" inputmode="numeric" value="${rec&&rec.po!=null?rec.po:""}"></div></div><div class="nums" id="m-brh" style="margin:2px 0 6px"></div>`;
 // بيملا القوالب والصبات من بيانات الصنف أول ما يتختار، ولو المستخدم كتب قيمة بإيده بيسيبها
@@ -1273,7 +1289,7 @@ async function insertQueuedRow(it,uid){
     try{
       const check=await db.from(it.table).select("id,created_by").eq("client_id",row.client_id).maybeSingle();
       if(!check.error&&check.data&&String(check.data.created_by)===String(uid))return {data:check.data,error:null,duplicate:true};
-    }catch(e){}
+    }catch(e){logErr(e)}
   }
   return r;
 }
@@ -1357,7 +1373,7 @@ db.auth.onAuthStateChange(ev=>{
     if(a!==b){toast("التأكيد مش مطابق");return false}
     const{error}=await db.auth.updateUser({password:a});
     if(error){toast("خطأ: "+error.message);return false}
-    toast("تم تغيير كلمة السر");try{history.replaceState(null,"",location.pathname)}catch(e){}
+    toast("تم تغيير كلمة السر");try{history.replaceState(null,"",location.pathname)}catch(e){logErr(e)}
   },"حفظ"),300);
 });
 
@@ -1376,9 +1392,9 @@ function cbHist(k){try{return JSON.parse(localStorage.getItem("hist_"+k.slice(5)
 function saveHist(root){
   try{root.querySelectorAll("[data-cb^='hist:']").forEach(el=>{
     const v=el.value.trim();if(!v||v.length>60)return;
-    const k="hist_"+el.dataset.cb.slice(5);let a=[];try{a=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}
+    const k="hist_"+el.dataset.cb.slice(5);let a=[];try{a=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){logErr(e)}
     a=[v,...a.filter(x=>x!==v)].slice(0,25);localStorage.setItem(k,JSON.stringify(a));
-  })}catch(e){}
+  })}catch(e){logErr(e)}
 }
 function cbOpts(inp){
   const k=inp.dataset.cb;
@@ -1455,7 +1471,7 @@ async function cbPreview(inp){
     const im=safeAv(d.image);if(!im&&!d.code){box.hidden=true;box.innerHTML="";return}
     box.innerHTML=(im?`<img src="${im}" alt="">`:"")+`<span><b>${k==="code"?"كود الرسمة: ":""}${esc(v)}</b>${d.code?`<small>كود الصنف: ${esc(d.code)}</small>`:""}</span>`;
     box.hidden=false;
-  }catch(e){}
+  }catch(e){logErr(e)}
 }
 const cbSheetMode=inp=>(matchMedia("(pointer:coarse)").matches||innerWidth<700)&&!!(inp&&inp.closest("#ov"));
 // الكيبورد: القائمة بتتحسب على المساحة المرئية فعلًا (visualViewport): فوق الكيبورد، جوه حدود الشاشة، وبيتعاد حسابها مع أي تغيير
@@ -1626,7 +1642,7 @@ function spEnhance(sel){
   // تغيير القيمة من الكود (sel.value=... أو selectedIndex) يحدّث الزر فورًا
   try{const dv=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value"),di=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"selectedIndex");
     Object.defineProperty(sel,"value",{configurable:true,get(){return dv.get.call(this)},set(v){dv.set.call(this,v);upd()}});
-    Object.defineProperty(sel,"selectedIndex",{configurable:true,get(){return di.get.call(this)},set(v){di.set.call(this,v);upd()}})}catch(e){}
+    Object.defineProperty(sel,"selectedIndex",{configurable:true,get(){return di.get.call(this)},set(v){di.set.call(this,v);upd()}})}catch(e){logErr(e)}
   // إخفاء/إظهار القائمة الأصلية من الكود ينعكس على الزر
   const vis=()=>{w.hidden=sel.hidden||sel.style.display==="none"};vis();
   new MutationObserver(vis).observe(sel,{attributes:true,attributeFilter:["hidden","style"]});
@@ -1786,7 +1802,7 @@ function freeProduction(sec,done){
           let lr;try{lr=await insertRow(c.tbl,lrow)}catch(e){lr={error:{message:String(e)}}}
           if(lr.error&&isNet(lr.error)&&c.idem){Q_.add({id:pid,table:c.tbl,row:lrow,sec,rid:p.m.id,qty:p.q,txt:t.item+(t.sub?" · "+t.sub:"")+" (طلبية)",sync});updateBadge();off++;saved+=p.q;continue}
           if(lr.error){failMsg=isNet(lr.error)?"النت ضعيف وممكن التسجيل يكون وصل: راجع سجل الطلبية قبل ما تعيد":lr.error.message;break}
-          try{await syncAfter({sync})}catch(e){}
+          try{await syncAfter({sync})}catch(e){logErr(e)}
           saved+=p.q;
         }
         if(failMsg){ // نسيب اللي اتسجّل ونرجّع على الشاشة الباقي بس، عشان إعادة المحاولة متكرّرش اللي اتحفظ
@@ -1838,16 +1854,16 @@ function freeProduction(sec,done){
   const DK="draft_free_"+sec,modal=document.getElementById("mrows").closest(".modal");
   const snap=()=>[...box.querySelectorAll(".mrow")].map(el=>({i:el.querySelector(".it").value,s:el.querySelector(".sb").value,q:el.querySelector(".mq2").value,c:spr?el.querySelector(".msc").value:""}));
   const XID={d:"m-d",w:"m-w",n:"m-n",g:"m-ds"},snapX=()=>{const o={};for(const k in XID){const e=document.getElementById(XID[k]);if(e)o[k]=e.value}return o};
-  const saveDraft=()=>{try{const rows=snap().filter(r=>r.i||r.s||r.q||r.c);if(rows.length)localStorage.setItem(DK,JSON.stringify({at:Date.now(),rows,x:snapX()}));else localStorage.removeItem(DK)}catch(e){}};
-  let draft=null;try{draft=JSON.parse(localStorage.getItem(DK))}catch(e){}
+  const saveDraft=()=>{try{const rows=snap().filter(r=>r.i||r.s||r.q||r.c);if(rows.length)localStorage.setItem(DK,JSON.stringify({at:Date.now(),rows,x:snapX()}));else localStorage.removeItem(DK)}catch(e){logErr(e)}};
+  let draft=null;try{draft=JSON.parse(localStorage.getItem(DK))}catch(e){logErr(e)}
   if(draft&&Date.now()-draft.at<864e5&&draft.rows&&draft.rows.length){
     draft.rows.forEach((r,n)=>{if(n>0||!box.querySelector(".mrow"))add(false);const el=box.lastElementChild;el.querySelector(".it").value=r.i;el.querySelector(".sb").value=r.s;el.querySelector(".mq2").value=r.q;if(spr&&r.c)el.querySelector(".msc").value=r.c});
     if(draft.x)for(const k in XID){const e=document.getElementById(XID[k]);if(e&&draft.x[k])e.value=draft.x[k]}
-    toast("رجّعنا آخر مسودة اتكتبت");const cb=document.getElementById("mclr");if(cb){cb.hidden=false;cb.onclick=()=>{try{localStorage.removeItem(DK)}catch(e){}box.innerHTML="";add(true);cb.hidden=true;toast("اتمسحت المسودة")}}
+    toast("رجّعنا آخر مسودة اتكتبت");const cb=document.getElementById("mclr");if(cb){cb.hidden=false;cb.onclick=()=>{try{localStorage.removeItem(DK)}catch(e){logErr(e)}box.innerHTML="";add(true);cb.hidden=true;toast("اتمسحت المسودة")}}
   }else add(!(deco||rep));
   if(deco||rep)spOpenWorker();
   modal.addEventListener("input",saveDraft);modal.addEventListener("click",e=>{if(e.target.closest(".rmi"))setTimeout(saveDraft,0)});
-  window._clearFreeDraft=()=>{try{localStorage.removeItem(DK)}catch(e){}};window._saveFreeDraft=saveDraft;
+  window._clearFreeDraft=()=>{try{localStorage.removeItem(DK)}catch(e){logErr(e)}};window._saveFreeDraft=saveDraft;
   document.getElementById("madd").onclick=()=>add(true);
 }
 /* ===== مراجعة التسجيل قبل الحفظ (تأكيد) ===== */
@@ -1871,7 +1887,7 @@ function reviewSave({title="راجع التسجيل قبل الحفظ",meta=[],i
     const kd=e=>{if(e.key==="Escape"){e.stopPropagation();end(false)}};
     document.addEventListener("keydown",kd,true);
     d.onclick=e=>{if(e.target===d||e.target.closest("#rv-no"))end(false);else if(e.target.closest("#rv-ok"))end(true)};
-    try{d.querySelector("#rv-ok").focus({preventScroll:true})}catch(e){}
+    try{d.querySelector("#rv-ok").focus({preventScroll:true})}catch(e){logErr(e)}
   });
 }
 /* ===== الهالك: السليم بيتاخد من إنتاج الجليز (الصنف + اليوم) والهالك بيتكتب يدويًا ===== */
@@ -1887,7 +1903,7 @@ async function glazeProducedByItem(day){
       pr.forEach(e=>add(om.get(lm.get(e.line_id)),e.qty));
     }
     (f.data||[]).forEach(e=>add(e.item,e.qty));
-  }catch(e){}
+  }catch(e){logErr(e)}
   return m;
 }
 function wireWasteGood(upd,keepFirst){
@@ -1945,16 +1961,16 @@ function quickWaste(done){
       const r=await fetch("config.js?_chk="+Date.now(),{cache:"no-store"});
       const m=(await r.text()).match(/APP_VERSION\s*=\s*"([^"]+)"/);
       if(!m||m[1]===APP_VERSION)return;
-      let tried="";try{tried=sessionStorage.getItem("upd_try")||""}catch(e){}
+      let tried="";try{tried=sessionStorage.getItem("upd_try")||""}catch(e){logErr(e)}
       if(tried===m[1])return; // منع التكرار لو التحديث ماخلصش
-      try{sessionStorage.setItem("upd_try",m[1])}catch(e){}
+      try{sessionStorage.setItem("upd_try",m[1])}catch(e){logErr(e)}
       if(typeof toast==="function")toast("جاري تحديث البرنامج للنسخة "+m[1]+"…");
       try{
         for(const k of await caches.keys())if(k!=="mas-lib")await caches.delete(k);
-        try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){}
-      }catch(e){}
+        try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){logErr(e)}
+      }catch(e){logErr(e)}
       setTimeout(()=>location.reload(),1200);
-    }catch(e){}finally{busy=false}
+    }catch(e){logErr(e)}finally{busy=false}
   }
   addEventListener("load",()=>setTimeout(check,1500));
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()});
@@ -1982,7 +1998,7 @@ async function pushEnable(){
   const reg=await navigator.serviceWorker.ready;
   const sub=await pushSub(reg);
   if(!await pushSave(sub))throw new Error("save");
-  try{const{data:{session}}=await db.auth.getSession();localStorage.setItem("push_uid",session.user.id);localStorage.setItem("push_sync",String(Date.now()))}catch(e){}
+  try{const{data:{session}}=await db.auth.getSession();localStorage.setItem("push_uid",session.user.id);localStorage.setItem("push_sync",String(Date.now()))}catch(e){logErr(e)}
   return true;
 }
 async function pushDisable(){
@@ -1990,7 +2006,7 @@ async function pushDisable(){
     const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     if(sub){await db.rpc("delete_push_sub",{p_endpoint:sub.endpoint});await sub.unsubscribe()}
     localStorage.removeItem("push_uid");
-  }catch(e){}
+  }catch(e){logErr(e)}
 }
 async function pushState(){
   if(!PUSH_OK())return "unsupported";
@@ -2008,11 +2024,11 @@ async function pushState(){
           if(sub)await db.rpc("delete_push_sub",{p_endpoint:sub.endpoint});
         }
         localStorage.removeItem("push_uid");
-      }catch(e){}
-      try{await masCacheClear()}catch(e){}
+      }catch(e){logErr(e)}
+      try{await masCacheClear()}catch(e){logErr(e)}
       return so(...a);
     };
-  }catch(e){}
+  }catch(e){logErr(e)}
 })();
 // تجديد التسجيل بهدوء (مرة كل يوم، أو فورًا لو اتغير المستخدم على نفس الجهاز)
 addEventListener("load",()=>setTimeout(async()=>{
@@ -2025,7 +2041,7 @@ addEventListener("load",()=>setTimeout(async()=>{
     if(had&&same&&Date.now()-last<864e5)return;
     const sub=await pushSub(reg);
     if(await pushSave(sub)){localStorage.setItem("push_uid",session.user.id);localStorage.setItem("push_sync",String(Date.now()))}
-  }catch(e){}
+  }catch(e){logErr(e)}
 },4000));
 
 /* ---------- الطلبية كيان واحد: مجموعة أصناف (order_groups) ---------- */
@@ -2035,12 +2051,12 @@ async function makeGroup(title,n){
   if(n<2&&!title)return null;
   try{const{data,error}=await db.from("order_groups").insert({title:title||null}).select("id").single();return error?null:data.id}catch(e){return null}
 }
-async function dropGroup(gid){if(gid)try{await db.from("order_groups").delete().eq("id",gid)}catch(e){}}
+async function dropGroup(gid){if(gid)try{await db.from("order_groups").delete().eq("id",gid)}catch(e){logErr(e)}}
 const withGid=(row,gid)=>gid?{...row,group_id:gid}:row;
 /* عرض الطلبية الواحدة بأصنافها: كارت أب (الاسم + الإجمالي) وتحته كارت لكل صنف */
 let GT=new Map();
 async function loadGroupTitles(){
-  try{const{data,error}=await db.from("order_groups").select("id,title");if(error||!data)return GT;GT=new Map(data.map(x=>[x.id,(x.title||"").trim()]))}catch(e){}
+  try{const{data,error}=await db.from("order_groups").select("id,title");if(error||!data)return GT;GT=new Map(data.map(x=>[x.id,(x.title||"").trim()]))}catch(e){logErr(e)}
   return GT;
 }
 const ordCount=l=>new Set(l.map(o=>o.group_id?"g"+o.group_id:"o"+o.id)).size;
@@ -2153,7 +2169,7 @@ function decorateTabs(){
     b.classList.add("has-tic");
   });
 }
-(()=>{let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{decorateTabs()}catch(e){}})};
+(()=>{let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{decorateTabs()}catch(e){logErr(e)}})};
   document.addEventListener("DOMContentLoaded",()=>{go();new MutationObserver(go).observe(document.body,{childList:true,subtree:true})});})();
 
 /* ===== اختيار التاريخ والوقت الموحّد (نهاري/ليلي، موبايل وكمبيوتر) =====
@@ -2209,7 +2225,7 @@ const DT=(()=>{
     paint();
   }
   const scan=root=>{(root||document).querySelectorAll&&(root||document).querySelectorAll('input[type="datetime-local"]').forEach(enhance)};
-  const start=()=>{scan(document);try{new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches('input[type="datetime-local"]'))enhance(n);else scan(n)}}).observe(document.body,{childList:true,subtree:true})}catch(e){}};
+  const start=()=>{scan(document);try{new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches('input[type="datetime-local"]'))enhance(n);else scan(n)}}).observe(document.body,{childList:true,subtree:true})}catch(e){logErr(e)}};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
   return{enhance,fmt,AR,nowLocal,MON,DAYN};
 })();
@@ -2269,12 +2285,12 @@ const UI={
       if(r.error)return;
       localStorage.setItem("ui_cfg",JSON.stringify((r.data&&r.data.value)||{}));
       UI.apply();
-    }catch(e){}
+    }catch(e){logErr(e)}
   },
   async save(roles){
     const r=await db.from("ui_config").upsert({key:"nav",value:{roles},updated_at:new Date().toISOString(),updated_by:ME&&ME.id||null},{onConflict:"key"});
     if(r.error)throw r.error;
-    try{localStorage.setItem("ui_cfg",JSON.stringify({roles}))}catch(e){}
+    try{localStorage.setItem("ui_cfg",JSON.stringify({roles}))}catch(e){logErr(e)}
     UI.apply();
   }
 };
@@ -2321,7 +2337,7 @@ function mobileNav(active,mnB){
     const mb=sh.querySelector(".gs-menu");if(mb)mb.onclick=()=>{close();mnB.click()};
   });
   sh.addEventListener("click",e=>{if(e.target.closest("a.rtile"))close()});
-  try{UI.apply();UI.load()}catch(e){}
+  try{UI.apply();UI.load()}catch(e){logErr(e)}
   // الشريط يختفي وانت بتكتب (عشان الكيبورد)
   let kt;
   document.addEventListener("focusin",e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){clearTimeout(kt);document.body.classList.add("kbopen")}});

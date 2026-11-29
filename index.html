@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.github.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#642631">
 <link rel="manifest" href="manifest.json">
@@ -131,7 +132,7 @@ async function riskAlert(){
     "casting.html":["casting_orders","casting_status","id","qty_required","produced","casting_log","casting_date"],
 "brush.html":["brush_orders","brush_status","id","qty_required","produced","brush_log","brush_date"]};
   const vs=visibleSections().filter(s=>CFG[s[0]]);
-  const from=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+  const from=new Date(Date.now()-14*864e5-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const risk=[];
   await Promise.all(vs.map(async s=>{
     const[ot,lt,key,req,ok,pt,pd]=CFG[s[0]];

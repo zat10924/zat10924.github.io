@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.github.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#642631">
 <link rel="manifest" href="manifest.json">
@@ -739,9 +740,6 @@ button.xc-card{cursor:pointer;transition:transform .18s,border-color .2s}button.
 @media(prefers-reduced-motion:reduce){.x-app .x-acts button.busy svg,.x-app .x-mic.rec{animation:none}}
 .x-sheet .x-filters .spw{grid-column:1/-1}
 .x-sheet .x-filters .spb{margin:2px 0}
-/* ارتفاع المحادثة حسب وجود الشريط السفلي (يتحكم فيه من الإعدادات) */
-body.hasgnav:not(.ui-nonav) .x-app .x-shell{height:calc(100dvh - 285px)!important}
-body.ui-nonav .x-app .x-shell{height:calc(100dvh - 170px)!important}
 </style>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1218,7 +1216,7 @@ async function labOpen(){
   p.innerHTML='<div class="mh"><b>مختبر التنبؤ <span class="lb-tag">تجريبي</span></b><small>يدرّب شبكة عصبية صغيرة داخل المتصفح على إنتاجك اليومي خلال آخر سنة، ثم يقارنها على أيام لم تَرَها بطرق إحصائية بسيطة. لا يدخل في إجابات المساعد ولا يغيّر أي بيانات.</small></div><div class="lb-row"><select id="lb_s" aria-label="القسم"><option value="">كل الأقسام</option>'+Object.keys(SECN).map(k=>'<option value="'+k+'">'+SECN[k]+"</option>").join("")+'</select><button type="button" class="p" id="lb_go">ابدأ التجربة</button></div><div id="lb_o"></div>';
   $("lb_go").onclick=async()=>{
     const b=$("lb_go"),o=$("lb_o"),sec=$("lb_s").value;b.disabled=true;o.innerHTML='<div class="lb-sm">جارٍ تحميل البيانات…</div>';
-    const to=today(),from=new Date(Date.now()-364*864e5).toISOString().slice(0,10);
+    const to=today(),from=new Date(Date.now()-364*864e5-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
     const q=await db.rpc("mas_ai_facts",{p_from:from,p_to:to,p_secs:sec?[sec]:null});
     if(q.error){o.innerHTML='<div class="x-mnote">تعذّر تحميل البيانات أو ليس لديك صلاحية عليها.</div>';b.disabled=false;return}
     const S=mkSeries((q.data&&q.data.daily_production)||[],from,to);
@@ -1360,6 +1358,29 @@ function wireUi(){
   $("ai_go").onclick=()=>{if(busy){stop();return}const v=q.value;if(v.trim().length<2){toast("اكتب سؤالك","bad");return}q.value="";fit();fillMode?(CANWRITE?writeCommand(v.trim()):extractData({text:v.trim()},v.trim().slice(0,60))):askQ(v)};
   addEventListener("online",()=>markOff(false));addEventListener("offline",()=>markOff(true));
   MAC.init();
+})();
+</script>
+<script>
+/* ضبط ارتفاع المحادثة تلقائيًا: من مكانها في الشاشة لحد أسفلها (بيراعي الشريط السفلي لو ظاهر ولوحة المفاتيح) */
+(function(){
+  function fit(){
+    try{
+      var sh=document.getElementById("x_shell");if(!sh)return;
+      var nav=document.getElementById("gnav"),nh=0;
+      if(nav&&getComputedStyle(nav).display!=="none"){var r=nav.getBoundingClientRect();nh=Math.max(0,innerHeight-r.top)}
+      var vh=(window.visualViewport&&visualViewport.height)||innerHeight;
+      var top=sh.getBoundingClientRect().top+scrollY;
+      sh.style.height=Math.max(380,Math.floor(vh-top-nh-12))+"px";
+    }catch(e){if(window.logErr)logErr(e,"ai-fit")}
+  }
+  addEventListener("resize",fit);addEventListener("orientationchange",fit);
+  if(window.visualViewport)visualViewport.addEventListener("resize",fit);
+  addEventListener("load",function(){
+    fit();setTimeout(fit,300);setTimeout(fit,1200);
+    var app=document.querySelector(".x-app");
+    if(app&&window.MutationObserver)new MutationObserver(fit).observe(app,{attributes:true,attributeFilter:["class"]});
+    if(document.body&&window.MutationObserver)new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  });
 })();
 </script>
 </body>
