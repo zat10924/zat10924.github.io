@@ -2221,7 +2221,7 @@ window.Bar={
     let el=document.getElementById("pbar");
     if(!el){el=document.createElement("nav");el.id="pbar";el.className="noprint";el.setAttribute("aria-label","تنقل سريع");document.body.appendChild(el);
       el.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b&&Bar.cb)Bar.cb(b.dataset.k)})}
-    Bar.cb=cb;const a=items.filter(x=>x&&!x.hide);
+    Bar.cb=cb;const a=items.filter(x=>x&&!x.hide);Bar.fabKey=(a.find(x=>x.fab)||{}).k||null;
     el.innerHTML=a.map(x=>`<button type="button" data-k="${x.k}" class="${x.fab?"fabc":""}${x.on?" on":""}" aria-label="${x.label}">${x.svg}${x.fab?"":`<span>${x.label}</span>`}</button>`).join("");
     document.body.classList.toggle("hasbar",a.length>0);
   }
@@ -2248,20 +2248,21 @@ function mobileNav(active,mnB){
   const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   const I={home:ico("home"),grid:svg('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),rep:ico("chart"),wk:ico("hat"),more:svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')};
   const secItems=()=>[...(canSee(PROD[0])?[PROD]:[]),...(canSee(ORDERS[0])?[ORDERS]:[]),...visibleSections()];
-  const moreItems=()=>[SEARCH,WSEARCH,CATALOG,USERS,ACTIVITY,PROFILE,SETTINGS].filter(x=>canSee(x[0]));
+  const moreItems=()=>[WORKERS,SEARCH,WSEARCH,CATALOG,USERS,ACTIVITY,PROFILE,SETTINGS].filter(x=>canSee(x[0]));
   const secFiles=[...SECTIONS.map(s=>s[0]),PROD[0],ORDERS[0]];
   const A=active||"index.html";
   const items=[
     {k:"home",l:"الرئيسية",i:I.home,href:"index.html",on:A===""||A==="index.html"},
     secItems().length?{k:"secs",l:"الأقسام",i:I.grid,sheet:secItems,on:secFiles.includes(A)}:null,
+    canSee(PROD[0])?{k:"fab",l:"تسجيل إنتاج",i:svg('<path d="M12 5v14M5 12h14"/>'),fab:true}:null,
     canSee(REPORTS[0])?{k:"rep",l:"التقارير",i:I.rep,href:"reports.html",on:A===REPORTS[0]||A===SEARCH[0]}:null,
-    canSee(WORKERS[0])?{k:"wk",l:"العمال",i:I.wk,href:"workers.html",on:A===WORKERS[0]||A===WSEARCH[0]}:null,
-    {k:"more",l:"المزيد",i:I.more,sheet:moreItems,on:!!A&&![ "index.html",...secFiles,REPORTS[0],SEARCH[0],WORKERS[0],WSEARCH[0]].includes(A)}
+    {k:"more",l:"المزيد",i:I.more,sheet:moreItems,on:!!A&&![ "index.html",...secFiles,REPORTS[0],SEARCH[0]].includes(A)}
   ].filter(Boolean);
   if(items.length<3)return;
   const nav=document.createElement("nav");nav.id="gnav";nav.className="noprint";nav.setAttribute("aria-label","التنقل الرئيسي");
-  nav.innerHTML=items.map(x=>x.href?`<a href="${x.href}" class="${x.on?"on":""}">${x.i}<span>${x.l}</span></a>`:`<button type="button" data-k="${x.k}" class="${x.on?"on":""}">${x.i}<span>${x.l}</span></button>`).join("");
+  nav.innerHTML=items.map(x=>x.href?`<a href="${x.href}" class="${x.on?"on":""}">${x.i}<span>${x.l}</span></a>`:x.fab?`<button type="button" data-k="fab" class="gfab" aria-label="${x.l}">${x.i}</button>`:`<button type="button" data-k="${x.k}" class="${x.on?"on":""}">${x.i}<span>${x.l}</span></button>`).join("");
   document.body.appendChild(nav);document.body.classList.add("hasgnav");
+  if(items.some(x=>x.fab))document.body.classList.add("gfab");
   const sh=document.createElement("div");sh.id="gsheet";sh.hidden=true;sh.className="noprint";
   sh.innerHTML='<div class="gs-bg"></div><div class="gs-box" role="dialog"><div class="gs-h"><b></b><button type="button" class="gs-x" aria-label="إغلاق">✕</button></div><div class="gs-grid"></div></div>';
   document.body.appendChild(sh);
@@ -2270,6 +2271,11 @@ function mobileNav(active,mnB){
   addEventListener("keydown",e=>{if(e.key==="Escape"&&!sh.hidden)close()});
   nav.addEventListener("click",e=>{
     const b=e.target.closest("button[data-k]");if(!b)return;
+    if(b.dataset.k==="fab"){
+      if(window.Bar&&Bar.fabKey&&Bar.cb)return Bar.cb(Bar.fabKey);
+      if(A!==PROD[0])location.href=PROD[0];
+      return;
+    }
     const it=items.find(x=>x.k===b.dataset.k);if(!it||!it.sheet)return;
     sh.querySelector(".gs-h b").textContent=it.l;
     const L=it.sheet();

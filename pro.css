@@ -162,3 +162,21 @@ tbody tr:last-child td{border-bottom:0}
   body .x-chat{min-height:360px;height:calc(100dvh - 285px - env(safe-area-inset-bottom));max-height:none}
   body .x-msgs{scrollbar-width:thin}
 }
+
+/* ===== الشريط السفلي الموحّد (هاتف): دايرة تسجيل الإنتاج في المنتصف ===== */
+@media(max-width:1023px){
+  #gnav{padding-top:6px;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(66,27,36,.14)}
+  #gnav a,#gnav button:not(.gfab){border-radius:16px;font-weight:600;transition:background .2s,color .2s}
+  #gnav .on{background:color-mix(in srgb,var(--pri) 10%,transparent)}
+  #gnav .on svg{stroke-width:2.2}
+  #gnav button.gfab{flex:0 0 66px;align-self:flex-start;width:60px;height:60px;min-height:0;margin:-26px 6px 0;padding:0;border-radius:50%;color:#fff;border:4px solid var(--card);background:linear-gradient(145deg,#8a3547,#642631 55%,#421B24);box-shadow:0 10px 22px rgba(66,27,36,.42),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .15s}
+  #gnav button.gfab svg{width:28px;height:28px;stroke:#fff;stroke-width:2.4}
+  #gnav button.gfab:active{transform:scale(.92)}
+  /* شريط إجراءات الصفحة يتحول لكبسولة نحيفة عايمة فوق الشريط */
+  body.gfab #pbar button.fabc{display:none}
+  body.hasgnav #pbar{inset-inline:10px;bottom:calc(74px + env(safe-area-inset-bottom));padding:5px 6px;gap:4px;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(66,27,36,.16);background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  body.hasgnav #pbar button{flex-direction:row;gap:6px;min-height:42px;font-size:.78rem}
+  body.hasgnav #pbar button svg{width:20px;height:20px}
+  body.gfab #pbar:not(:has(button:not(.fabc))){display:none}
+  body.hasgnav.hasbar .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+}
