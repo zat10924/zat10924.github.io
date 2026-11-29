@@ -159,13 +159,13 @@ tbody tr:last-child td{border-bottom:0}
 
 /* ===== المساعد الذكي (ai.html) على الهاتف: صندوق الكتابة ما يختفيش تحت الشريط السفلي ===== */
 @media(max-width:1023px){
-  body .x-chat{min-height:360px;height:calc(100dvh - 285px - env(safe-area-inset-bottom));max-height:none}
+  body .x-chat{min-height:340px;height:calc(100dvh - 355px - env(safe-area-inset-bottom));max-height:none}
   body .x-msgs{scrollbar-width:thin}
 }
 
 /* ===== الشريط السفلي الموحّد (هاتف): دايرة تسجيل الإنتاج في المنتصف ===== */
 @media(max-width:1023px){
-  #gnav{padding-top:6px;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(66,27,36,.14)}
+  #gnav{z-index:40;padding-top:6px;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(66,27,36,.14)}
   #gnav a,#gnav button:not(.gfab){border-radius:16px;font-weight:600;transition:background .2s,color .2s}
   #gnav .on{background:color-mix(in srgb,var(--pri) 10%,transparent)}
   #gnav .on svg{stroke-width:2.2}
@@ -174,9 +174,22 @@ tbody tr:last-child td{border-bottom:0}
   #gnav button.gfab:active{transform:scale(.92)}
   /* شريط إجراءات الصفحة يتحول لكبسولة نحيفة عايمة فوق الشريط */
   body.gfab #pbar button.fabc{display:none}
-  body.hasgnav #pbar{inset-inline:10px;bottom:calc(74px + env(safe-area-inset-bottom));padding:5px 6px;gap:4px;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(66,27,36,.16);background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  body.hasgnav #pbar{inset-inline:10px;bottom:calc(94px + env(safe-area-inset-bottom));padding:5px 6px;gap:4px;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(66,27,36,.16);background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   body.hasgnav #pbar button{flex-direction:row;gap:6px;min-height:42px;font-size:.78rem}
   body.hasgnav #pbar button svg{width:20px;height:20px}
   body.gfab #pbar:not(:has(button:not(.fabc))){display:none}
-  body.hasgnav.hasbar .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  body.hasgnav.hasbar .wrap{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
+}
+
+/* ===== التحكم من الإعدادات (الواجهة) + إصلاحات الكبسولة ===== */
+@media(max-width:1023px){
+  body.ui-nomenu #mn{display:none!important}
+  body.ui-nofab #gnav button.gfab{display:none!important}
+  body.ui-nocap #pbar{display:none!important}
+  body.ui-nocap.hasgnav.hasbar .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  /* الكبسولة تختفي أثناء الكتابة (الكيبورد) أو لما نافذة الأقسام/المزيد مفتوحة */
+  body.kbopen #pbar,body.gsopen #pbar{display:none!important}
+  body.kbopen.hasgnav.hasbar .wrap{padding-bottom:24px}
+  /* لو كبسولة بدون أي زر ظاهر تختفي بدل ما تفضل فاضية */
+  #pbar:empty{display:none}
 }

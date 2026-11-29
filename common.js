@@ -2242,6 +2242,42 @@ var s=document.createElement("script");s.src=b+"mas-ux.js";s.defer=true;document
   document.addEventListener("click",e=>{if(e.target.closest("#t-prod")){e.preventDefault();e.stopImmediatePropagation();go()}},true);
 })();
 
+/* ===== التحكم في القائمة والكبسولة ودايرة التسجيل (من الإعدادات › الواجهة) =====
+   القيم الافتراضية حسب الدور، والمدير يغيّرها لكل دور وبتتخزن في جدول ui_config (setup_ui_config.sql).
+   لو الجدول لسه مش موجود البرنامج بيشتغل بالافتراضي من غير أي خطأ. */
+const UI_DEF={admin:{menu:true,cap:false,fab:true},owner:{menu:true,cap:false,fab:false},manager:{menu:true,cap:true,fab:true},worker:{menu:false,cap:true,fab:true}};
+const UI={
+  raw(){try{return JSON.parse(localStorage.getItem("ui_cfg")||"null")||{}}catch(e){return{}}},
+  of(role){
+    const d=UI_DEF[role]||UI_DEF.worker,c=((UI.raw().roles||{})[role])||{};
+    const b=k=>typeof c[k]==="boolean"?c[k]:d[k];
+    return{menu:b("menu"),cap:b("cap"),fab:b("fab")};
+  },
+  apply(){
+    if(!document.body)return;
+    const g=UI.of(ME&&ME.role||"worker"),cl=document.body.classList,hasNav=!!document.querySelector("#gnav");
+    cl.toggle("ui-nomenu",hasNav&&!g.menu);               // ما نخفيش القائمة لو مفيش شريط سفلي بديل
+    cl.toggle("ui-nofab",!g.fab);
+    cl.toggle("ui-nocap",!g.cap&&/production\.html$/.test(location.pathname)); // كبسولة الحريق تبويبات أساسية فمش بتتخفي
+    cl.toggle("gfab",g.fab&&!!document.querySelector("#gnav .gfab"));
+  },
+  async load(){
+    try{
+      if(!navigator.onLine)return;
+      const r=await db.from("ui_config").select("value").eq("key","nav").maybeSingle();
+      if(r.error)return;
+      localStorage.setItem("ui_cfg",JSON.stringify((r.data&&r.data.value)||{}));
+      UI.apply();
+    }catch(e){}
+  },
+  async save(roles){
+    const r=await db.from("ui_config").upsert({key:"nav",value:{roles},updated_at:new Date().toISOString(),updated_by:ME&&ME.id||null},{onConflict:"key"});
+    if(r.error)throw r.error;
+    try{localStorage.setItem("ui_cfg",JSON.stringify({roles}))}catch(e){}
+    UI.apply();
+  }
+};
+
 /* ===== شريط تنقل سفلي للموبايل: الرئيسية / الأقسام / التقارير / العمال / المزيد ===== */
 function mobileNav(active,mnB){
   if(document.getElementById("gnav"))return;
@@ -2279,11 +2315,12 @@ function mobileNav(active,mnB){
     const it=items.find(x=>x.k===b.dataset.k);if(!it||!it.sheet)return;
     sh.querySelector(".gs-h b").textContent=it.l;
     const L=it.sheet();
-    sh.querySelector(".gs-grid").innerHTML=L.map(x=>`<a class="rtile" href="${x[0]}" style="--c:${x[3]}"><span class="gi">${ico(x[2])}</span><b>${x[1]}</b></a>`).join("")+(it.k==="more"&&mnB?'<button type="button" class="rtile gs-menu"><span class="gi">'+MENU+'</span><b>القائمة الكاملة</b></button>':"");
+    sh.querySelector(".gs-grid").innerHTML=L.map(x=>`<a class="rtile" href="${x[0]}" style="--c:${x[3]}"><span class="gi">${ico(x[2])}</span><b>${x[1]}</b></a>`).join("")+(it.k==="more"&&mnB&&!document.body.classList.contains("ui-nomenu")?'<button type="button" class="rtile gs-menu"><span class="gi">'+MENU+'</span><b>القائمة الكاملة</b></button>':"");
     sh.hidden=false;document.body.classList.add("gsopen");
     const mb=sh.querySelector(".gs-menu");if(mb)mb.onclick=()=>{close();mnB.click()};
   });
   sh.addEventListener("click",e=>{if(e.target.closest("a.rtile"))close()});
+  try{UI.apply();UI.load()}catch(e){}
   // الشريط يختفي وانت بتكتب (عشان الكيبورد)
   let kt;
   document.addEventListener("focusin",e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){clearTimeout(kt);document.body.classList.add("kbopen")}});
