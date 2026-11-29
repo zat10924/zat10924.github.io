@@ -165,7 +165,7 @@ tbody tr:last-child td{border-bottom:0}
 
 /* ===== الشريط السفلي الموحّد (هاتف): دايرة تسجيل الإنتاج في المنتصف ===== */
 @media(max-width:1023px){
-  #gnav{z-index:40;padding-top:6px;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(66,27,36,.14)}
+  #gnav{z-index:34;padding-top:6px;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(66,27,36,.14)}
   #gnav a,#gnav button:not(.gfab){border-radius:16px;font-weight:600;transition:background .2s,color .2s}
   #gnav .on{background:color-mix(in srgb,var(--pri) 10%,transparent)}
   #gnav .on svg{stroke-width:2.2}
