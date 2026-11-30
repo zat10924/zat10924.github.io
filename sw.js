@@ -1,8 +1,8 @@
 /* sw.js — تسريع التحميل: المكتبات والخطوط من الكاش، وملفات البرنامج من النت أولًا (عشان التحديثات تظهر) */
-const V="mas-v4.21.10",LIB="mas-lib";
+const V="mas-v4.21.11",LIB="mas-lib";
 /* ===== تحميل مسبق لكل ملفات البرنامج: أي صفحة تفتح أوفلاين حتى لو عمرك ما فتحتها قبل كده ===== */
 const PRE=["./","index.html","production.html","glaze.html","decoration.html","spray.html","repair.html","casting.html","brush.html","finish.html","fire.html","orders.html","catalog.html","reports.html","reports-pro.css","pro.css","search.html","worker-search.html","workers.html","activity.html","users.html","profile.html","settings.html","ai.html",
-"config.js","common.js","dash.js","desktop.js","install.js","reports.js","mas-xlsx.js","mas-ux.js","ai.js","ai-center.js","ai-dates.js","ai-print.js","ai-settings.js","ai-smart.js","ai-import-tray.js",
+"config.js","common.js","dash.js","desktop.js","install.js","reports.js","smart.js","smart.html","mas-xlsx.js","mas-ux.js","ai.js","ai-center.js","ai-dates.js","ai-print.js","ai-settings.js","ai-smart.js","ai-import-tray.js",
 "style.css","theme.css","desktop.css","mas-ux.css","manifest.json","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","logo-full.png"];
 const SB="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 addEventListener("install",e=>{skipWaiting();e.waitUntil((async()=>{

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.github.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#642631">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الأقسام">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>التنبيهات الذكية</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>/* MAS_DESKTOP_LIGHT_MODE: استعادة الوضع النهاري على اللابتوب قبل تحميل التنسيقات */
+try{if(window.matchMedia&&window.matchMedia("(min-width: 1024px)").matches){document.documentElement.dataset.theme="light";localStorage.setItem("theme","light")}}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="theme.css">
+<script>try{if(window.masWin)document.documentElement.classList.add("mas-frameless")}catch(e){}</script>
+<link rel="stylesheet" href="desktop.css">
+<link rel="stylesheet" href="pro.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>التنبيهات الذكية</h1>
+  <div class="hint" style="margin:-4px 0 10px">بتتحسب من بيانات الإنتاج والطلبيات والهالك بقواعد وإحصاء ثابتة، من غير ذكاء اصطناعي، وبتتحدّث كل مرة تفتح الصفحة.</div>
+  <div class="row" style="margin-bottom:10px"><button class="btn ghost" id="sm_re" style="flex:1">تحديث</button></div>
+  <div id="sm_sum" class="kpis" data-ps="kpi"></div>
+  <div id="sm_body"><div class="card"><div class="hint">جاري التحليل…</div></div></div>
+</div>
+<div id="toast"></div><div id="offline">لا يوجد اتصال بالإنترنت</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="reports.js"></script>
+<script src="smart.js"></script>
+<script>
+const COL={bad:"#c53030",warn:"#b7791f",info:"#2b6cb0",ok:"#2f855a"},LB={bad:"عاجل",warn:"انتباه",info:"للعلم"};
+const item=a=>`<a class="card" href="${esc(a.page)}" style="display:block;text-decoration:none;color:inherit;border-inline-start:4px solid ${COL[a.sev]};margin-bottom:8px">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(a.title)}</b><span class="tag" style="color:${COL[a.sev]}">${LB[a.sev]}</span></div>
+  <div class="hint" style="margin:3px 0 0">${esc(a.sec)}</div>
+  <div style="font-size:.9rem;margin-top:5px;line-height:1.7">${esc(a.msg)}</div></a>`;
+const block=(t,sub,list,empty,max=12)=>`<h2 style="margin:16px 0 4px;font-size:1.05rem">${t}</h2><div class="hint" style="margin:0 0 8px">${sub}</div>`+
+  (list.length?list.slice(0,max).map(item).join("")+(list.length>max?`<div class="hint">و${nf(list.length-max)} تنبيه تاني أقل أهمية.</div>`:""):`<div class="card"><div class="hint">${empty}</div></div>`);
+async function go(){
+  const b=document.getElementById("sm_body");
+  b.innerHTML='<div class="card"><div class="hint">جاري التحليل…</div></div>';
+  try{
+    const R=await Smart.run();
+    const E=R.eta,A=R.anomalies,W=R.waste;
+    const urgent=[...E.list,...A,...W.list].filter(x=>x.sev==="bad").length;
+    kpis("sm_sum",[["تنبيهات عاجلة",urgent,urgent?COL.bad:null,{}],["طلبيات هتتأخر",E.list.length,E.list.length?COL.warn:null,{}],["شذوذ في الإنتاج",A.length,null,{}],["هالك مرتفع",W.list.length,W.list.length?COL.warn:null,{}]]);
+    const ws=W.summary.length?`<div class="card" style="margin-bottom:8px"><div class="hint" style="margin-bottom:4px">نسبة الهالك آخر 30 يوم</div>${W.summary.map(x=>`<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:.9rem"><span>${esc(x.sec)}</span><b>${x.rate}%</b></div>`).join("")}</div>`:"";
+    b.innerHTML=
+      block("توقّع انتهاء الطلبيات",`بيقارن معدل الإنتاج آخر 14 يوم شغل بالمتبقي وبالموعد (الجمعة إجازة). ${E.ok?nf(E.ok)+" طلبية ماشية في الميعاد.":""}`,E.list,"كل الطلبيات المفتوحة ماشية في الميعاد. 👌")+
+      block("انخفاض / ارتفاع وأخطاء إدخال","مقارنة آخر يوم شغل بمتوسط نفس اليوم في آخر 4 أسابيع، وكشف الأرقام الغريبة والمكررة.",A,"مفيش حاجة غير معتادة.")+
+      block("أسباب الهالك","بيحدد الأصناف والعمال والأيام اللي نسبة هالكها أعلى بوضوح من متوسط القسم.",W.list,"مفيش صنف أو عامل هالكه أعلى من المعتاد.")+ws;
+  }catch(e){logErr(e,"smart");b.innerHTML='<div class="empty">تعذّر التحليل: '+esc(e.message||e)+'</div>'}
+}
+sm_re.onclick=()=>{Reports.sources&&0;go()};
+(async()=>{if(await requireAuth("smart.html")){renderNav("smart.html");await go();settle()}})();
+</script>
+<script src="install.js" defer></script>
+<script src="desktop.js" defer></script>
+</body>
+</html>

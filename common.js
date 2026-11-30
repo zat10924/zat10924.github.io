@@ -152,6 +152,7 @@ const ib=(k,t)=>ui(k)+"<span>"+t+"</span>";
 // [الملف, الاسم, الأيقونة, اللون]
 const PROD=["production.html","تسجيل الإنتاج","clip","#2e8b57"];
 const REPORTS=["reports.html","التقارير","chart","#2a7f9e"];
+const SMART=["smart.html","التنبيهات الذكية","spark","#b7791f"];
 const ORDERS=["orders.html","الطلبيات","checksq","#7a4f9e"];
 const CATALOG=["catalog.html","الأصناف والأكواد","pkg","#8a6d3b"];
 const SEARCH=["search.html","بحث شامل","search","#3b6fd0"];
@@ -300,7 +301,7 @@ async function requireAuth(file){
   if(!session){location.href="index.html";return null}
   await loadMe();
   if(!ME.role||ME.active===false){noAccess();return null}
-  if(file&&file!=="index.html"&&!((file==="reports.html"||file==="search.html"||file==="orders.html"||file==="worker-search.html")?canReports():file===AI[0]?(ME.role==="admin"||ME.role==="owner"||(ME.role==="manager"&&canReports())):canSee(file))){location.replace("index.html");return null}
+  if(file&&file!=="index.html"&&!((file==="reports.html"||file==="smart.html"||file==="search.html"||file==="orders.html"||file==="worker-search.html")?canReports():file===AI[0]?(ME.role==="admin"||ME.role==="owner"||(ME.role==="manager"&&canReports())):canSee(file))){location.replace("index.html");return null}
   if(hideDone()){ // إخفاء تبويبات «المكتملة» عن مسجّل الإنتاج
     ["t-done","o-closed"].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display="none"});
     if(location.hash==="#done")history.replaceState(null,"",location.pathname+location.search);
@@ -454,7 +455,7 @@ function initShortcuts(ctx){
 }
 function renderNav(active){
   if(active===""||active==="index.html")setTimeout(()=>{try{showWhatsNew()}catch(e){logErr(e)}},1200);
-  const cur=SECTIONS.find(s=>s[0]===active)||(active===ORDERS[0]?ORDERS:active===REPORTS[0]?REPORTS:active===PROD[0]?PROD:active===ACTIVITY[0]?ACTIVITY:active===CATALOG[0]?CATALOG:active===WORKERS[0]?WORKERS:active===SEARCH[0]?SEARCH:active===WSEARCH[0]?WSEARCH:active===PROFILE[0]?PROFILE:active===USERS[0]?USERS:active===SETTINGS[0]?SETTINGS:active===AI[0]?AI:null),acc=cur?cur[3]:"var(--pri)";
+  const cur=SECTIONS.find(s=>s[0]===active)||(active===ORDERS[0]?ORDERS:active===REPORTS[0]?REPORTS:active===SMART[0]?SMART:active===PROD[0]?PROD:active===ACTIVITY[0]?ACTIVITY:active===CATALOG[0]?CATALOG:active===WORKERS[0]?WORKERS:active===SEARCH[0]?SEARCH:active===WSEARCH[0]?WSEARCH:active===PROFILE[0]?PROFILE:active===USERS[0]?USERS:active===SETTINGS[0]?SETTINGS:active===AI[0]?AI:null),acc=cur?cur[3]:"var(--pri)";
   document.body.classList.add("hasside");document.body.style.setProperty("--acc",acc);
   const app=typeof APP!=="undefined"?APP:"إدارة الأقسام";
   const h=document.createElement("header");h.className="topbar";
@@ -488,7 +489,7 @@ function renderNav(active){
   ${grp("الطلبيات",canReports()?[sg(ORDERS)]:[])}
   ${grp("الأقسام",[...visibleSections().map(sg),...soonSections().map(x=>`<div class="sg soon" style="--c:${x[2]}"><div class="sh soonitem" aria-disabled="true">${ico(x[1])}<span>${x[0]}<small class="soonn">سوف تُنشأ قريبًا</small></span></div></div>`)])}
   ${ME.lab?grp("المختبر",[sg(LAB)]):""}
-  ${grp("التقارير",canReports()?[sg(REPORTS).replace(">"+REPORTS[1]+"<",">مركز التقارير<"),sg(SEARCH)]:[])}
+  ${grp("التقارير",canReports()?[sg(REPORTS).replace(">"+REPORTS[1]+"<",">مركز التقارير<"),sg(SMART),sg(SEARCH)]:[])}
   ${grp("العمال",canReports()?[sg(WORKERS),sg(WSEARCH)]:[])}
   ${grp("المزيد",canReports()?[sg(CATALOG),...(ME.role==="admin"?[sg(USERS)]:[]),sg(ACTIVITY)]:[])}</nav>
   <div class="side-foot"><a class="sh ${active===PROFILE[0]?"on":""}" href="profile.html" style="--c:var(--pri)">${ico("user")}<span>ملفي الشخصي</span></a><a class="sh ${active===SETTINGS[0]?"on":""}" href="settings.html" style="--c:var(--pri)">${ico("cog")}<span>الإعدادات</span></a><button class="sh" id="th"></button><button class="sh" id="out">${ico("out")}<span>تسجيل الخروج</span></button><div class="ver" title="تاريخ الإصدار ${APP_BUILD}">الإصدار ${APP_VERSION}</div></div>`;
@@ -996,7 +997,8 @@ async function snapElement(el,o={}){
   await loadH2C();
   const W=o.width||820,box=document.createElement("div");
   box.id="snapbox";
-  box.style.cssText="position:fixed;left:-30000px;top:0;width:"+W+"px;padding:14px;box-sizing:border-box;background:#fff;pointer-events:none";
+  box.style.cssText="width:"+W+"px;padding:14px;box-sizing:border-box;background:#fff";
+  const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-30000px;top:0;width:"+W+"px;pointer-events:none";holder.appendChild(box); // الصندوق نفسه في مكانه الطبيعي، والحاوية بس هي اللي برّه الشاشة
   const st=document.createElement("style");st.textContent=SNAP_CSS;box.appendChild(st);
   const cl=el.cloneNode(true);cl.removeAttribute("id");
   const sc=el.querySelectorAll("canvas"),dc=cl.querySelectorAll("canvas");
@@ -1006,7 +1008,7 @@ async function snapElement(el,o={}){
   const f=document.createElement("div");f.className="snap-foot";
   f.innerHTML="<span>إدارة الأقسام · الماس للخزف والصيني"+(o.by?" · "+esc(o.by):"")+"</span><span>"+new Date().toLocaleString("ar-EG")+"</span>";
   box.appendChild(f);
-  document.body.appendChild(box);
+  document.body.appendChild(holder);
   try{
     await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,80)));
     const ratio=Math.max(1,Math.min(2,14000/Math.max(box.offsetHeight,1)));
@@ -1016,7 +1018,7 @@ async function snapElement(el,o={}){
     catch(e){logErr(e,"snap-fonts");blob=await htmlToImage.toBlob(box,Object.assign({skipFonts:true},opt))} // لو الخط الخارجي فشل نكمل بخط النظام
     if(!blob)throw new Error("الصورة طلعت كبيرة زيادة، قلّل الأقسام وجرّب تاني");
     return blob;
-  }finally{box.remove()}
+  }finally{holder.remove()}
 }
 async function deliverImage(blob,name,title,share){
   const file=new File([blob],name,{type:"image/png"});
