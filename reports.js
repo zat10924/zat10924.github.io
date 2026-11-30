@@ -440,6 +440,69 @@ const stripTags=h=>String(h).replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replac
 /* ---------- طباعة ذكية ----------
    نافذة بتسأل: إيه الأقسام اللي تتطبع؟ (ملخص / تفصيلي / للإدارة) + اتجاه الصفحة (تلقائي).
    الأقسام الفاضية بتتخفى تلقائيًا، واختيارك بيتحفظ لكل تقرير. العناصر المعلّمة data-ps هي الأقسام. */
+/* ===== صورة التقرير (مستقلة داخل الملف ده) ===== */
+function rSnapLoad(){
+  if(window.htmlToImage)return Promise.resolve();
+  return new Promise((ok,no)=>{
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js";
+    s.onload=ok;s.onerror=()=>no(new Error("محتاج إنترنت أول مرة لتحميل أداة الصورة"));
+    document.head.appendChild(s);
+  });
+}
+const R_SNAP_CSS=`
+  #snapbox{--bg:#fff;--card:#fff;--ink:#222;--ink2:#444;--mute:#777;--line:#e5dfd3;--pri:#642631;color:#222;background:#fff;direction:rtl}
+  #snapbox .noprint,#snapbox .rfil,#snapbox .rnav,#snapbox .rback,#snapbox .btn,#snapbox button,#snapbox .chips,#snapbox details.noprint{display:none!important}
+  #snapbox .ps-off,#snapbox .ps-empty{display:none!important}
+  #snapbox .print-head{display:block!important;background:linear-gradient(135deg,#642631,#4a1b24)!important;color:#fff!important;border-radius:14px;padding:16px 18px;margin:0 0 12px!important;border:0!important}
+  #snapbox .print-head h2{color:#fff!important;margin:0 0 4px!important;font-size:22px!important}
+  #snapbox .print-head .nums,#snapbox .print-head .rpd{color:#f0dca4!important;font-size:13px!important;opacity:1!important}
+  #snapbox .ps-note{display:block!important;margin:0 0 10px;padding:7px 14px;border:1px dashed #B9984C;border-radius:8px;background:#FFFDF8;color:#6b5a3a;font-size:13px}
+  #snapbox .kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+  #snapbox .kpi{padding:8px 10px!important;min-height:0!important}
+  #snapbox .kpi .kv{font-size:20px!important}
+  #snapbox .card,#snapbox .kpi{animation:none!important;transition:none!important;box-shadow:none!important;transform:none!important;opacity:1!important}
+  #snapbox *{animation:none!important;transition:none!important}
+  #snapbox .snap-foot{margin-top:14px;padding:10px 4px 2px;border-top:2px solid #D7B96F;color:#6b5a3a;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+`;
+async function rSnapElement(el,o={}){
+  await rSnapLoad();
+  const W=o.width||820,box=document.createElement("div");
+  box.id="snapbox";
+  box.style.cssText="width:"+W+"px;padding:14px;box-sizing:border-box;background:#fff";
+  const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-30000px;top:0;width:"+W+"px;pointer-events:none";holder.appendChild(box); // الصندوق نفسه في مكانه الطبيعي، والحاوية بس هي اللي برّه الشاشة
+  const st=document.createElement("style");st.textContent=R_SNAP_CSS;box.appendChild(st);
+  const cl=el.cloneNode(true);cl.removeAttribute("id");
+  const sc=el.querySelectorAll("canvas"),dc=cl.querySelectorAll("canvas");
+  sc.forEach((c,i)=>{try{const d=dc[i];d.width=c.width;d.height=c.height;d.getContext("2d").drawImage(c,0,0)}catch(e){(window.logErr||console.warn)(e,"snap-canvas")}});
+  cl.style.cssText+=";width:100%;max-width:none;margin:0;padding:0";
+  box.appendChild(cl);
+  const f=document.createElement("div");f.className="snap-foot";
+  f.innerHTML="<span>إدارة الأقسام · الماس للخزف والصيني"+(o.by?" · "+esc(o.by):"")+"</span><span>"+new Date().toLocaleString("ar-EG")+"</span>";
+  box.appendChild(f);
+  document.body.appendChild(holder);
+  try{
+    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,80)));
+    const ratio=Math.max(1,Math.min(2,14000/Math.max(box.offsetHeight,1)));
+    const opt={pixelRatio:ratio,backgroundColor:"#ffffff"};
+    let blob;
+    try{blob=await htmlToImage.toBlob(box,opt)}
+    catch(e){(window.logErr||console.warn)(e,"snap-fonts");blob=await htmlToImage.toBlob(box,Object.assign({skipFonts:true},opt))} // لو الخط الخارجي فشل نكمل بخط النظام
+    if(!blob)throw new Error("الصورة طلعت كبيرة زيادة، قلّل الأقسام وجرّب تاني");
+    return blob;
+  }finally{holder.remove()}
+}
+async function rSnapDeliver(blob,name,title,share){
+  const file=new File([blob],name,{type:"image/png"});
+  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:title||"تقرير"});return}catch(e){if(e&&e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  toast("اتحفظت صورة التقرير ✓");
+}
+
+
 const PS_PRESETS=[["ملخص سريع",["kpi","insights","chart","dist"]],["تفصيلي",null],["للإدارة",["kpi","insights","open","late","secs"]]];
 function printDialog(root,scope,secs,hooks={}){
   // secs: [[id, الاسم, فيه بيانات؟]]
@@ -460,8 +523,8 @@ function printDialog(root,scope,secs,hooks={}){
   const snapName=()=>"MAS-"+scope+"-"+new Date().toISOString().slice(0,10)+".png";
   const snapSave=async share=>{
     const h=root.querySelector(".print-head h2"),t=h?h.textContent:"تقرير";
-    const blob=await snapElement(root,{by:window.__pby||(typeof ME!=="undefined"&&ME?ME.name:"")||""});
-    await deliverImage(blob,snapName(),t,share);
+    const blob=await rSnapElement(root,{by:window.__pby||(typeof ME!=="undefined"&&ME?ME.name:"")||""});
+    await rSnapDeliver(blob,snapName(),t,share);
   };
   openModal("خيارات الطباعة",body,async()=>{
     const ids=[...document.querySelectorAll(".psx:checked")].map(x=>x.dataset.id);
