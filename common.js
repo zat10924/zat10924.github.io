@@ -7,6 +7,13 @@ function logErr(e,ctx){
     const L=JSON.parse(localStorage.getItem("mas_errlog")||"[]");
     L.push({t:new Date().toISOString(),p:location.pathname.split("/").pop()||"index",m,c:ctx||""});
     localStorage.setItem("mas_errlog",JSON.stringify(L.slice(-60)));
+    // إرسال الخطأ للمدير (حد أقصى 5 في الجلسة، وبدون تكرار)
+    const n=+(sessionStorage.getItem("mas_errsent")||0),seen=sessionStorage.getItem("mas_errlast")||"";
+    if(n<5&&seen.indexOf(m)<0&&window.db&&navigator.onLine){
+      sessionStorage.setItem("mas_errsent",n+1);sessionStorage.setItem("mas_errlast",(seen+"|"+m).slice(-1500));
+      const q=db.from("app_errors").insert({page:(location.pathname.split("/").pop()||"index").slice(0,60),message:m.slice(0,400),ctx:(ctx||"").slice(0,100)});
+      if(q&&q.then)q.then(()=>{},()=>{});
+    }
   }catch(_){}
 }
 try{
@@ -280,7 +287,7 @@ async function loadMe(){
 const secList=r=>{const a=[];if(r&&Array.isArray(r.sections))r.sections.forEach(x=>{if(SEC_AR[x]&&!a.includes(x))a.push(x)});if(r&&r.section&&SEC_AR[r.section]&&!a.includes(r.section))a.unshift(r.section);return a};
 const mySecs=()=>ME?(seesAll()?Object.keys(SEC_AR):secList(ME)):[];
 const secNames=l=>(l||[]).map(k=>SEC_AR[k]).filter(Boolean).join("، ");
-const canSee=f=>!!ME&&!!ME.role&&(f==="index.html"||f==="production.html"||f==="profile.html"||f==="settings.html"||ME.role==="admin"||(ME.role==="owner"&&f!=="users.html")||(KEY[f]&&ME.role==="manager"&&ME.view_all&&can("view"))||(KEY[f]&&mySecs().includes(KEY[f])&&(f==="repair.html"||f==="fire.html"||f==="finish.html"||(can("view")&&!((f==="casting.html"||f==="brush.html")&&ME.role==="worker")))));
+const canSee=f=>!!ME&&!!ME.role&&(f==="index.html"||f==="production.html"||f==="profile.html"||f==="settings.html"||ME.role==="admin"||(ME.role==="owner"&&f!=="users.html"&&f!=="dev.html")||(KEY[f]&&ME.role==="manager"&&ME.view_all&&can("view"))||(KEY[f]&&mySecs().includes(KEY[f])&&(f==="repair.html"||f==="fire.html"||f==="finish.html"||(can("view")&&!((f==="casting.html"||f==="brush.html")&&ME.role==="worker")))));
 const visibleSections=()=>SECTIONS.filter(s=>canSee(s[0]));
 const canReports=()=>viewsAll();
 function noAccess(){
@@ -512,6 +519,7 @@ function renderNav(active){
     <div class="utags"><span class="tag">${ROLE_AR[ME.role]||""}</span>${!seesAll()?mySecs().map(k=>`<span class="tag">${SEC_AR[k]}</span>`).join(""):""}</div></div></div>
     <a href="profile.html">${ico("user")}<span>ملفي الشخصي</span></a>
     ${ME.role==="admin"?`<a href="users.html">${ico("users")}<span>المستخدمين والصلاحيات</span></a>`:""}
+    ${ME.role==="admin"?`<a href="dev.html">${ico("spark")}<span>ماسي المطوّر</span></a>`:""}
     <a href="settings.html">${ico("cog")}<span>الإعدادات</span></a>
     <button id="umout">${ico("out")}<span>تسجيل الخروج</span></button>`;
   document.body.appendChild(um);
@@ -959,6 +967,58 @@ function kpis(id,items){
   el.innerHTML=items.map(i=>`<div class="kpi"><div class="kv" ${i[2]?`style="color:${i[2]}"`:""}>0</div><div class="kl">${i[0]}</div>${i[4]?`<div class="kd ${i[4][0]}">${i[4][1]}</div>`:""}</div>`).join("");
   el.querySelectorAll(".kv").forEach((v,k)=>countUp(v,items[k][1],items[k][3]||{}));
 }
+/* ===== صورة للتقرير: تحويل عنصر في الصفحة لصورة PNG للمشاركة ===== */
+function loadH2C(){
+  if(window.html2canvas)return Promise.resolve();
+  return new Promise((ok,no)=>{
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+    s.onload=ok;s.onerror=()=>no(new Error("محتاج إنترنت أول مرة لتحميل أداة الصورة"));
+    document.head.appendChild(s);
+  });
+}
+const SNAP_CSS=`
+  html,body{background:#fff!important;color:#222!important}
+  .noprint,.rfil,.rnav,.rback,.topbar,#gnav,#gsheet,#toast,#offline,.btn,button,.chips,details.noprint{display:none!important}
+  .ps-off,.ps-empty{display:none!important}
+  .print-head{display:block!important;background:linear-gradient(135deg,#642631,#4a1b24)!important;color:#fff!important;border-radius:14px;padding:16px 18px;margin:0 0 12px!important;border:0!important}
+  .print-head h2{color:#fff!important;margin:0 0 4px!important;font-size:22px!important}
+  .print-head .nums,.print-head .rpd{color:#f0dca4!important;font-size:13px!important;opacity:1!important}
+  .ps-note{display:block!important;margin:0 0 10px;padding:7px 14px;border:1px dashed #B9984C;border-radius:8px;background:#FFFDF8;color:#6b5a3a;font-size:13px}
+  .snap-foot{margin-top:14px;padding:10px 4px 2px;border-top:2px solid #D7B96F;color:#6b5a3a;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+  .card,.kpi{animation:none!important;transition:none!important;box-shadow:none!important}
+`;
+async function snapElement(el,o={}){
+  await loadH2C();
+  const W=o.width||820;
+  const est=(el.scrollHeight||1000)*W/Math.max(el.clientWidth||W,1);
+  const scale=Math.max(1,Math.min(2,14000/est));
+  const by=o.by||"";
+  const cv=await html2canvas(el,{
+    scale,backgroundColor:"#ffffff",useCORS:true,logging:false,windowWidth:W,
+    onclone:(doc,node)=>{
+      doc.documentElement.setAttribute("data-theme","light");
+      const st=doc.createElement("style");st.textContent=SNAP_CSS;doc.head.appendChild(st);
+      node.style.width=W+"px";node.style.maxWidth=W+"px";node.style.margin="0";node.style.padding="14px";node.style.boxSizing="border-box";
+      const f=doc.createElement("div");f.className="snap-foot";
+      f.innerHTML="<span>إدارة الأقسام · الماس للخزف والصيني"+(by?" · "+esc(by):"")+"</span><span>"+new Date().toLocaleString("ar-EG")+"</span>";
+      node.appendChild(f);
+    }
+  });
+  const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+  if(!blob)throw new Error("الصورة طلعت كبيرة زيادة، قلّل الأقسام وجرّب تاني");
+  return blob;
+}
+async function deliverImage(blob,name,title,share){
+  const file=new File([blob],name,{type:"image/png"});
+  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:title||"تقرير"});return}catch(e){if(e&&e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  toast("اتحفظت صورة التقرير ✓");
+}
+
 /* ===== اختصارات التاريخ للفلاتر ===== */
 function dateChips(fromId,toId,onChange){
   const f=document.getElementById(fromId),t=document.getElementById(toId);if(!f||!t)return;

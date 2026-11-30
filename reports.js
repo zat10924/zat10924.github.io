@@ -453,10 +453,20 @@ function printDialog(root,scope,secs,hooks={}){
     <h3 style="margin:14px 0 4px">تعديل قبل الطباعة</h3><div class="hint" style="margin:0 0 4px">بيتغيّر على الورق بس — البيانات نفسها ما بتتأثرش.</div>
     <label>عنوان التقرير (اختياري)</label><input id="ps-t" maxlength="80" placeholder="سيبه فاضي للعنوان الأصلي">
     <label>ملاحظة تظهر أعلى التقرير (اختياري)</label><input id="ps-n" maxlength="200" placeholder="مثال: تقرير مراجعة نهاية الأسبوع">
-    <label>اسم المُعِد (اختياري)</label><input id="ps-by" maxlength="60" value="${esc((saved&&saved.by)||"")}" placeholder="الافتراضي: اسم المستخدم الحالي">`;
+    <label>اسم المُعِد (اختياري)</label><input id="ps-by" maxlength="60" value="${esc((saved&&saved.by)||"")}" placeholder="الافتراضي: اسم المستخدم الحالي">
+    <h3 style="margin:14px 0 4px">صورة للمشاركة</h3>
+    <label class="sw" style="cursor:pointer"><span>احفظ صورة للتقرير مع الطباعة<small>بتتحفظ في التنزيلات وتقدر تبعتها واتساب بدل الـ PDF</small></span><input type="checkbox" id="ps-auto" ${SET.get("ps_img",true)?"checked":""}></label>
+    <button type="button" class="btn ghost" id="ps-img" style="width:100%;margin-top:6px">صورة للمشاركة بس (بدون طباعة)</button>`;
+  const snapName=()=>"MAS-"+scope+"-"+new Date().toISOString().slice(0,10)+".png";
+  const snapSave=async share=>{
+    const h=root.querySelector(".print-head h2"),t=h?h.textContent:"تقرير";
+    const blob=await snapElement(root,{by:window.__pby||(typeof ME!=="undefined"&&ME?ME.name:"")||""});
+    await deliverImage(blob,snapName(),t,share);
+  };
   openModal("خيارات الطباعة",body,async()=>{
     const ids=[...document.querySelectorAll(".psx:checked")].map(x=>x.dataset.id);
     if(!ids.length){toast("اختار قسم واحد على الأقل");return false}
+    const wantImg=document.getElementById("ps-auto").checked;SET.set("ps_img",wantImg);
     const om=document.getElementById("ps-o").value;
     const pt=document.getElementById("ps-t").value.trim(),pn=document.getElementById("ps-n").value.trim(),pby=document.getElementById("ps-by").value.trim();
     SET.set("ps_"+scope,{s:ids,o:om,by:pby});
@@ -470,6 +480,7 @@ function printDialog(root,scope,secs,hooks={}){
     root.querySelectorAll("[data-empty]").forEach(el=>el.classList.add("ps-empty"));
     if(hooks.before)hooks.before(ids);
     document.body.classList.add("pr-"+scope);
+    if(wantImg){try{await new Promise(r=>setTimeout(r,350));await snapSave(false)}catch(e){logErr(e,"snap");toast("تعذّر عمل الصورة: "+(e.message||""),"bad")}}
     let done=false;
     const clean=()=>{
       if(done)return;done=true;window.__po=null;window.__pby=null;document.body.classList.remove("pr-"+scope);
@@ -482,6 +493,29 @@ function printDialog(root,scope,secs,hooks={}){
     setTimeout(clean,60000); // احتياط لو المتصفح ما بعتش afterprint
     setTimeout(()=>window.print(),250);
   },"طباعة");
+  document.getElementById("ps-img").onclick=async e=>{
+    const b=e.currentTarget,ids=[...document.querySelectorAll(".psx:checked")].map(x=>x.dataset.id);
+    if(!ids.length){toast("اختار قسم واحد على الأقل");return}
+    const pt=document.getElementById("ps-t").value.trim(),pn=document.getElementById("ps-n").value.trim(),pby=document.getElementById("ps-by").value.trim();
+    window.__pby=pby||null;
+    const old=b.textContent;b.disabled=true;b.textContent="جاري عمل الصورة…";
+    const ph=root.querySelector(".print-head"),h2=ph&&ph.querySelector("h2");
+    if(h2&&pt){h2.dataset.ot=h2.textContent;h2.textContent=pt}
+    if(ph&&pn){const n=document.createElement("div");n.className="ps-note";n.textContent=pn;ph.appendChild(n)}
+    secs.forEach(([id])=>root.querySelectorAll('[data-ps="'+id+'"]').forEach(el=>el.classList.toggle("ps-off",!ids.includes(id))));
+    root.querySelectorAll("[data-empty]").forEach(el=>el.classList.add("ps-empty"));
+    if(hooks.before)hooks.before(ids);
+    try{await new Promise(r=>setTimeout(r,350));await snapSave(true)}
+    catch(err){logErr(err,"snap");toast("تعذّر عمل الصورة: "+(err.message||""),"bad")}
+    finally{
+      window.__pby=null;
+      root.querySelectorAll(".ps-note").forEach(n=>n.remove());
+      root.querySelectorAll(".print-head h2[data-ot]").forEach(h=>{h.textContent=h.dataset.ot;delete h.dataset.ot});
+      root.querySelectorAll(".ps-off,.ps-empty").forEach(el=>el.classList.remove("ps-off","ps-empty"));
+      if(hooks.after)hooks.after();
+      b.disabled=false;b.textContent=old;
+    }
+  };
   document.querySelectorAll("#ov [data-pre]").forEach(b=>b.onclick=()=>{
     const p=PS_PRESETS[+b.dataset.pre][1];
     document.querySelectorAll("#ov .psx:not(:disabled)").forEach(x=>x.checked=p?p.includes(x.dataset.id):true);
